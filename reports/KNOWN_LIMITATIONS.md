@@ -1,0 +1,11 @@
+# WeightGuard India — Known Limitations (Honest Disclosure)
+
+1. **Real seller CSV exports not yet validated:** Auto-mapping aliases cover common Shiprocket and Delhivery column patterns seen in public documentation, but exact exported CSV schemas vary by account tier, date, and API version. Manual column mapping is provided, and real-export validation with 2–3 paying pilot sellers is the #1 pre-production milestone.
+2. **Official courier contract rules vary:** Volumetric divisor (`5000` default), minimum chargeable weight (`500 g`), slab step (`500 g`), working-day/holiday definitions, and flyer/polybag exceptions differ across services and negotiated contracts. Always prefer explicit seller-panel deadlines and contract rate cards.
+3. **No automatic portal submission:** WeightGuard intentionally does NOT auto-log in, scrape panels, bypass CAPTCHAs, or submit disputes automatically. Manual review and submission remain required.
+4. **Evidence matching is filename-based only:** A filename match confirms ONLY that a file exists locally. It cannot verify image sharpness, visible AWB readability, empty-scale calibration, or continuous video integrity — human verification checkbox confirmation is mandatory.
+5. **XLSX reader scope:** Built-in pure-JS `.xlsx` reader handles unencrypted OOXML ZIP (`store`/`deflate`) first worksheets with shared/inline strings. Password-protected workbooks, multi-sheet merging, formulas without cached values, and legacy binary `.xls` files must be converted to CSV first.
+6. **Multi-SKU & multi-package shipments:** Without actual packed-box dimensions, individual SKU dimensions are intentionally NOT summed blindly; such rows require manual review.
+7. **Browser & clean-PC offline testing:** Tested in Chromium (`http://127.0.0.1` loopback + headless `file://` DOM check); manual double-click test on a fresh Windows PC without Python, plus Firefox/Safari/mobile memory testing, remains pending.
+8. **No legal/tax advice:** Revenue models, commission invoicing, GST registration, and trademark clearance (`WeightGuard` working name) require formal legal/CA review before incorporating or scaling.
+9. **No customer validation yet:** All current tests and demo datasets use `SYNTHETIC DATA — DEMONSTRATION ONLY`. Zero real rupees recovered or paying customers are claimed.

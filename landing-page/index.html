@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';"
+    />
+    <title>WeightGuard India — Local Courier Weight Discrepancy Auditor</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav-in">
+        <div class="brand"><span class="mark">WG</span> WeightGuard India</div>
+        <nav class="links">
+          <a href="#problem">Problem</a>
+          <a href="#how">How It Works</a>
+          <a href="#pricing">Pilot Pricing</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="tag">100% Offline &amp; Local · Zero Uploads · India D2C Focus</div>
+        <h1>Stop missing courier weight disputes before deadlines close.</h1>
+        <p class="lead">
+          WeightGuard audits Shiprocket, Delhivery One, and generic courier CSV/XLSX exports locally on your
+          laptop — separating valid volumetric slabs from suspicious overcharges, flagging urgent IST deadlines,
+          matching local packing photos, and preparing review-ready dispute packs without uploading customer data.
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="./demo/">Launch Live Demo (Zero Uploads)</a>
+          <a class="btn" href="https://github.com/vedumeena01/courier-weight-audit-engine">View Source on GitHub</a>
+        </div>
+        <p class="disclaimer">
+          Working product concept built by Vedprakash Meena (B.Tech IT, IIIT Sonepat). Not affiliated with or endorsed by Shiprocket, Delhivery, or any courier.
+        </p>
+      </section>
+
+      <section id="problem" class="sec">
+        <h2>Why manual weight reconciliation leaks margin</h2>
+        <div class="grid3">
+          <div class="card">
+            <h3>Short dispute windows</h3>
+            <p>Action windows close quickly (e.g., Shiprocket documents 7 working days; Delhivery One documents 30 days post-delivery). Missed rows are often auto-accepted.</p>
+          </div>
+          <div class="card">
+            <h3>Confusing slab &amp; flyer rules</h3>
+            <p>Genuine volumetric billing (L×B×H ÷ divisor, rounded to billing slab) looks identical to overcharges unless checked systematically alongside packaging rules.</p>
+          </div>
+          <div class="card">
+            <h3>Scattered evidence</h3>
+            <p>Matching scale photos, tape-measure dimensions, and packing videos by AWB across local folders eats hours every week.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="sec">
+        <h2>How WeightGuard works — entirely in your browser</h2>
+        <div class="grid3">
+          <div class="card">
+            <h3>1. Import locally</h3>
+            <p>Load discrepancy CSV/XLSX, optional SKU Master, rate card, and local photos folder. Customer names, phones, and addresses are stripped from summary exports.</p>
+          </div>
+          <div class="card">
+            <h3>2. Deterministic audit</h3>
+            <p>Applies configurable divisors, billing slabs, flyer/polybag checks, unit-confusion detection, duplicate-AWB exclusion, and 6 separated financial buckets.</p>
+          </div>
+          <div class="card">
+            <h3>3. Dispute pack &amp; prevent</h3>
+            <p>Generates polite, editable drafts, bulk CSVs preserving your official blank template headers, and a Pre-Shipment Slab-Trap Calculator to stop future overcharges.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="pricing" class="sec">
+        <h2>Simple pilot pricing (introductory)</h2>
+        <div class="grid3">
+          <div class="card">
+            <h3>Free Diagnostic</h3>
+            <div class="price">₹0</div>
+            <ul>
+              <li>Up to 200 sanitized rows reviewed locally</li>
+              <li>Urgent deadline count &amp; top findings</li>
+              <li>Zero obligation, zero cloud upload</li>
+            </ul>
+          </div>
+          <div class="card feat">
+            <h3>Pilot Audit Pack</h3>
+            <div class="price">₹499 <span>one-time</span></div>
+            <ul>
+              <li>Full 30-day audit + SKU &amp; rate-card check</li>
+              <li>Matched evidence checklist + dispute drafts</li>
+              <li>Optional hybrid: 12% only on verified credits</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Monthly / Offline License</h3>
+            <div class="price">₹999–₹1,999 <span>/ mo or yr</span></div>
+            <ul>
+              <li>Recurring audits + 12-state claim tracker</li>
+              <li>Agency/CA multi-store pack available (₹4,999/mo)</li>
+              <li>Offline Windows launcher included</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="sec">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details><summary>Do you upload my orders or customer phone numbers to a server?</summary><p>No. WeightGuard runs 100% locally in your browser memory. Nothing leaves your laptop, and PII columns are omitted from exported audit reports.</p></details>
+          <details><summary>Do you automatically log into Shiprocket or Delhivery to file claims?</summary><p>No. WeightGuard never scrapes portals or stores credentials. It prepares verified facts, matched evidence lists, and editable drafts for you to submit safely.</p></details>
+          <details><summary>Does WeightGuard guarantee that couriers will approve every dispute?</summary><p>No. Couriers adjudicate disputes based on policy and valid physical proof (scale photo with AWB, L×B×H measurements, packing video). WeightGuard avoids false positives by marking uncertain cases for manual review.</p></details>
+          <details><summary>Are any screenshots or demo numbers real customer recoveries?</summary><p>All bundled demonstration datasets are explicitly watermarked <strong>SYNTHETIC DATA — DEMONSTRATION ONLY</strong>. Real validation with seller exports is the next pilot stage.</p></details>
+        </div>
+      </section>
+      <section id="contact" class="sec">
+        <h2>Try Offline or Request a Pilot</h2>
+        <div class="card">
+          <p><strong>Option A (zero file sharing):</strong> Request the offline Windows bundle (<code>dist/offline-app/</code>) and run your CSV locally on your own laptop — zero uploads, zero logins.</p>
+          <p><strong>Option B (done-for-you 1-page report):</strong> Remove customer names, phones, emails, and addresses, then share a sanitized 200-row sample CSV.</p>
+          <p><strong>Contact:</strong> Offline local demo package — distribute directly via the founder's verified business email/WhatsApp channel (placeholder removed before sharing).</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-in">
+        <span>WeightGuard (Working Name) · Founder: Vedprakash Meena, B.Tech IT, IIIT Sonepat</span>
+        <span>Offline-first courier billing audit tool · Contact via founder's verified business channel</span>
+      </div>
+    </footer>
+  </body>
+</html>

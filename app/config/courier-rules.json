@@ -1,0 +1,225 @@
+{
+  "schema_version": "1.0.0",
+  "verified_date": "2026-12-28",
+  "currency": "INR",
+  "disclaimer": "Public reference defaults only. Account-specific rate cards, B2B/heavy cargo contracts, and live panel countdowns always take precedence over these defaults.",
+  "holiday_calendar_note": "CONFIGURABLE & ILLUSTRATIVE DEFAULT ONLY. Public Indian gazetted/national holiday dates vary by year, state, and courier hub operations (notably Holi/Diwali lunar dates). Verify actual courier working-day exclusions in your active Shiprocket/Delhivery panel and edit this list as needed.",
+  "default_holidays_2026_2027": [
+    { "date": "2026-01-26", "name": "Republic Day", "type": "national_illustrative" },
+    { "date": "2026-03-04", "name": "Holi (illustrative — verify state/lunar date)", "type": "configurable_illustrative" },
+    { "date": "2026-04-03", "name": "Good Friday (illustrative)", "type": "configurable_illustrative" },
+    { "date": "2026-08-15", "name": "Independence Day", "type": "national_illustrative" },
+    { "date": "2026-10-02", "name": "Gandhi Jayanti", "type": "national_illustrative" },
+    { "date": "2026-10-20", "name": "Dussehra (illustrative — verify lunar date)", "type": "configurable_illustrative" },
+    { "date": "2026-11-08", "name": "Diwali (illustrative — verify lunar date)", "type": "configurable_illustrative" },
+    { "date": "2026-12-25", "name": "Christmas Day", "type": "configurable_illustrative" },
+    { "date": "2027-01-26", "name": "Republic Day", "type": "national_illustrative" },
+    { "date": "2027-08-15", "name": "Independence Day", "type": "national_illustrative" },
+    { "date": "2027-10-02", "name": "Gandhi Jayanti", "type": "national_illustrative" },
+    { "date": "2027-12-25", "name": "Christmas Day", "type": "configurable_illustrative" }
+  ],
+  "providers": {
+    "shiprocket": {
+      "display_name": "Shiprocket (Aggregator)",
+      "volumetric_divisor": 5000,
+      "divisor_overrides": {
+        "FEDEX_SURFACE": 4500,
+        "FEDEX_SURFACE_LIGHT": 4500,
+        "FEDEX_SURFACE_MIN": 4500,
+        "ARAMEX": 6000,
+        "DTDC_SURFACE": 4750
+      },
+      "slab_step_g": 500,
+      "min_weight_g": 500,
+      "flyer_rule": {
+        "enabled": false,
+        "max_dead_weight_g": null,
+        "requires_explicit_packaging_type": true,
+        "note": "No blanket Shiprocket flyer exemption verified; apply courier-specific rule (e.g., Delhivery flyer rule only when underlying courier is Delhivery and confirmed)."
+      },
+      "dispute_window_days": 7,
+      "window_type": "working_days",
+      "count_saturday_as_working_day_default": true,
+      "auto_accept_on_expiry": true,
+      "requires_delivered": false,
+      "max_bulk_rows": null,
+      "max_active_claims_per_awb_type": null,
+      "resolution_sla_note": "Official docs cite 5-6 working days, 5-7 working days, or minimum 7 days. Early COD fees (D+2 0.99%, D+3 0.69%, D+4 0.49%) are GST-inclusive.",
+      "escalation_contacts": {
+        "rejected_or_auto_accepted_weight_disputes": "weight.desk@shiprocket.com",
+        "escalation_manager": "escalation@shiprocket.com",
+        "grievance_nodal_officer": "grievance@shiprocket.com"
+      },
+      "source_urls": [
+        "https://www.shiprocket.in/weight-dispute-management/",
+        "https://support.shiprocket.in/support/solutions/articles/43000664207-i-want-to-freeze-the-weight-and-dimensions-of-my-product",
+        "https://sr-cdn-1.shiprocket.in/docs/sr/SOP+Guidelines.pdf",
+        "https://www.shiprocket.in/contact/"
+      ],
+      "uncertain_flags": [
+        "window_wording_7_working_days_vs_7_days",
+        "saturday_dispute_clock_not_explicitly_documented",
+        "resolution_sla_varies_5_to_7_working_days",
+        "slab_rounding_500g_domestic_vs_next_full_kg_doc_note",
+        "bulk_dispute_upload_cap_not_publicly_verified",
+        "courier_specific_divisor_must_be_checked_on_rate_card"
+      ]
+    },
+    "delhivery": {
+      "display_name": "Delhivery One (Direct B2C)",
+      "volumetric_divisor": 5000,
+      "divisor_overrides": {
+        "SURFACE": 5000,
+        "EXPRESS": 5000
+      },
+      "slab_step_g": 500,
+      "min_weight_g": 500,
+      "flyer_rule": {
+        "enabled": true,
+        "max_dead_weight_g": 1000,
+        "requires_explicit_packaging_type": true,
+        "packaging_values": ["flyer", "polybag"],
+        "note": "Official help doc states flyer/polybag shipments are charged on dead weight only up to 1 kg. Require explicit packaging_type confirmation before flagging high-confidence dispute."
+      },
+      "dispute_window_days": 30,
+      "window_type": "calendar_days_post_delivery",
+      "count_saturday_as_working_day_default": true,
+      "auto_accept_on_expiry": false,
+      "requires_delivered": true,
+      "max_bulk_rows": 3000,
+      "max_active_claims_per_awb_type": 1,
+      "resolution_sla_note": "Not publicly verified as fixed SLA across all claim types; auto-rejected claims can be escalated via 'Need Help?' on closed claim.",
+      "source_urls": [
+        "https://help.delhivery.com/docs/weight-reconciliation",
+        "https://help.delhivery.com/docs/calculating-volumetric-weight",
+        "https://help.delhivery.com/docs/weight-dispute",
+        "https://help.delhivery.com/docs/billing-b2c",
+        "https://www.delhivery.com/blog/how-to-avoid-weight-mismatch-charges"
+      ],
+      "uncertain_flags": [
+        "alternate_4000_divisor_mentioned_in_one_help_snippet_verify_contract",
+        "general_under_1kg_dead_weight_wording_vs_flyer_only_enforcement",
+        "universal_min_weight_and_slab_step_rate_card_dependent",
+        "b2b_heavy_cft_divisor_not_covered_by_b2c_default"
+      ]
+    },
+    "xpressbees": {
+      "display_name": "XpressBees",
+      "volumetric_divisor": 5000,
+      "divisor_overrides": {},
+      "slab_step_g": 500,
+      "min_weight_g": 500,
+      "flyer_rule": {
+        "enabled": false,
+        "max_dead_weight_g": null,
+        "requires_explicit_packaging_type": true,
+        "note": "Flyer exemption not publicly verified for XpressBees."
+      },
+      "dispute_window_days": 7,
+      "window_type": "working_days",
+      "count_saturday_as_working_day_default": true,
+      "auto_accept_on_expiry": true,
+      "requires_delivered": false,
+      "max_bulk_rows": null,
+      "max_active_claims_per_awb_type": null,
+      "source_urls": [],
+      "uncertain_flags": [
+        "official_public_divisor_table_not_verified",
+        "custom_contracts_may_use_4000_or_4500_divisor",
+        "direct_claim_window_not_publicly_verified_uses_aggregator_7d_default",
+        "slab_step_and_min_weight_not_publicly_verified",
+        "flyer_rule_not_publicly_verified",
+        "bulk_upload_limit_not_publicly_verified"
+      ]
+    },
+    "dtdc": {
+      "display_name": "DTDC",
+      "volumetric_divisor": 5000,
+      "divisor_overrides": {
+        "AIR": 5000,
+        "INTERNATIONAL": 5000,
+        "SURFACE": 4750
+      },
+      "slab_step_g": 500,
+      "min_weight_g": 500,
+      "flyer_rule": {
+        "enabled": false,
+        "max_dead_weight_g": null,
+        "requires_explicit_packaging_type": true,
+        "note": "Flyer exemption not publicly verified for DTDC."
+      },
+      "dispute_window_days": null,
+      "window_type": "working_days",
+      "count_saturday_as_working_day_default": true,
+      "auto_accept_on_expiry": true,
+      "requires_delivered": false,
+      "max_bulk_rows": null,
+      "max_active_claims_per_awb_type": null,
+      "source_urls": [],
+      "uncertain_flags": [
+        "surface_divisor_4750_from_secondary_aggregator_docs_only",
+        "official_dtdc_public_claim_window_not_verified",
+        "slab_step_and_min_weight_not_publicly_verified",
+        "flyer_rule_not_publicly_verified",
+        "bulk_upload_limit_not_publicly_verified"
+      ]
+    },
+    "bluedart": {
+      "display_name": "Blue Dart",
+      "volumetric_divisor": 5000,
+      "divisor_overrides": {
+        "AIR_EXPRESS": 5000
+      },
+      "slab_step_g": 500,
+      "min_weight_g": 500,
+      "flyer_rule": {
+        "enabled": false,
+        "max_dead_weight_g": null,
+        "requires_explicit_packaging_type": true,
+        "note": "Flyer exemption not publicly verified for Blue Dart."
+      },
+      "dispute_window_days": null,
+      "window_type": "working_days",
+      "count_saturday_as_working_day_default": true,
+      "auto_accept_on_expiry": true,
+      "requires_delivered": false,
+      "max_bulk_rows": null,
+      "max_active_claims_per_awb_type": null,
+      "source_urls": [
+        "https://www.bluedart.com/price-finder"
+      ],
+      "uncertain_flags": [
+        "surfaceline_apex_divisor_contract_dependent_not_publicly_verified",
+        "cft_2700_rule_1cft_equals_27000cm3_equals_10kg_never_divide_by_27000",
+        "official_public_dispute_window_not_verified",
+        "slab_step_and_min_weight_not_publicly_verified",
+        "flyer_rule_not_publicly_verified",
+        "bulk_upload_limit_not_publicly_verified"
+      ]
+    },
+    "generic": {
+      "display_name": "Generic / Custom Rate Card",
+      "volumetric_divisor": 5000,
+      "divisor_overrides": {},
+      "slab_step_g": 500,
+      "min_weight_g": 500,
+      "flyer_rule": {
+        "enabled": false,
+        "max_dead_weight_g": null,
+        "requires_explicit_packaging_type": true,
+        "note": "Disabled by default; enable only if your carrier contract grants a flyer dead-weight cap."
+      },
+      "dispute_window_days": null,
+      "window_type": "calendar_days",
+      "count_saturday_as_working_day_default": true,
+      "auto_accept_on_expiry": false,
+      "requires_delivered": false,
+      "max_bulk_rows": null,
+      "max_active_claims_per_awb_type": null,
+      "source_urls": [],
+      "uncertain_flags": [
+        "user_must_configure_all_values_from_signed_rate_card"
+      ]
+    }
+  }
+}

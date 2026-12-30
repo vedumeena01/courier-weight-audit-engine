@@ -1,0 +1,38 @@
+{
+  "name": "courier-weight-audit-engine",
+  "version": "2.0.0",
+  "description": "Offline-first, zero-backend Indian courier weight discrepancy audit & 7-stage deterministic reconciliation engine (WeightGuard).",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "author": "Vedprakash Meena",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vedumeena01/courier-weight-audit-engine.git"
+  },
+  "homepage": "https://vedumeena01.github.io/courier-weight-audit-engine/",
+  "keywords": [
+    "india-ecommerce",
+    "logistics",
+    "shiprocket",
+    "delhivery",
+    "weight-discrepancy",
+    "reconciliation",
+    "offline-first",
+    "privacy-first",
+    "d2c",
+    "cod-reconciliation"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node app/build_offline.mjs",
+    "test": "node --test tests/all.test.mjs tests/wild-cases.test.mjs engine-v2/test_engine_v2.mjs tests/redteam-regression.test.mjs",
+    "bench": "node tests/bench.mjs",
+    "eval": "node engine-v2/eval/run_eval.mjs",
+    "cli": "node engine-v2/wg-cli.mjs",
+    "probe": "node validation-loop/probe_wild.mjs",
+    "generate-data": "node sample-data/generate.mjs"
+  }
+}

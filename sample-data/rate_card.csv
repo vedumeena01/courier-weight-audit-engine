@@ -1,0 +1,7 @@
+Courier,Service,Zone,Base Weight (g),Base Charge (INR),Addl Slab (g),Addl Charge (INR),Divisor,Min Weight (g),Fuel Surcharge Pct,RTO Multiplier,COD Fee (INR)
+Delhivery,Surface,Z1,500,45,500,32,5000,500,0,1,35
+Delhivery,Surface,Z2,500,55,500,40,5000,500,0,1,35
+XpressBees,Surface,Z1,500,42,500,30,5000,500,0,1,30
+XpressBees,Surface,Z2,500,52,500,38,5000,500,0,1,30
+DTDC,Surface,Z1,500,48,500,35,5000,500,5,1,40
+Blue Dart,Air,Z3,500,85,500,65,5000,500,10,1,50

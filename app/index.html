@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';"
+    />
+    <title>WeightGuard — Courier Weight Audit &amp; Dispute Workspace</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div id="watermark-bar" class="watermark-bar hidden" role="status">
+      <span id="watermark-text">SYNTHETIC DATA — DEMONSTRATION ONLY</span>
+      <button id="exit-demo-btn" type="button" class="btn btn-sm">Clear Sample Data</button>
+    </div>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Primary workspace navigation">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">WG</div>
+          <div>
+            <div class="brand-title">WeightGuard</div>
+            <div class="brand-sub">India Courier Audit v2.0.0</div>
+          </div>
+        </div>
+
+        <nav class="nav-list" role="tablist" aria-label="Workspace sections">
+          <button type="button" class="nav-btn" role="tab" data-view="dashboard" aria-selected="true">
+            <span>Dashboard</span>
+          </button>
+          <button type="button" class="nav-btn" role="tab" data-view="shipments" aria-selected="false">
+            <span>Shipments</span>
+            <span id="pill-shipments" class="nav-pill">0</span>
+          </button>
+          <button type="button" class="nav-btn" role="tab" data-view="import" aria-selected="false">
+            <span>Import &amp; Map</span>
+          </button>
+          <button type="button" class="nav-btn" role="tab" data-view="disputes" aria-selected="false">
+            <span>Disputes &amp; Export</span>
+            <span id="pill-urgent" class="nav-pill alert hidden">0</span>
+          </button>
+          <button type="button" class="nav-btn" role="tab" data-view="calculator" aria-selected="false">
+            <span>Pre-Ship Calc</span>
+          </button>
+          <button type="button" class="nav-btn" role="tab" data-view="settings" aria-selected="false">
+            <span>Rules &amp; Privacy</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="privacy-pill">100% Local Processing</div>
+          <div>Zero uploads, zero backend, zero tracking. Imported data lives in browser memory only and clears on reload unless you export tracker JSON.</div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <div>
+            <h1 id="page-title">Weight Audit Overview</h1>
+            <div id="page-sub" class="topbar-sub">No data loaded · Import a CSV/XLSX or open demonstration data</div>
+          </div>
+          <div class="topbar-actions">
+            <button id="load-demo-btn" type="button" class="btn btn-teal">Load Demo Data (100)</button>
+            <button id="export-summary-top-btn" type="button" class="btn" disabled>Export Summary CSV</button>
+            <button id="clear-all-btn" type="button" class="btn btn-danger">Delete All Local Data</button>
+          </div>
+        </header>
+
+        <main id="main-content" class="content">
+          <div id="global-alert" class="alert hidden" role="alert"></div>
+
+          <!-- VIEW: DASHBOARD -->
+          <section id="view-dashboard" role="tabpanel" aria-label="Dashboard overview">
+            <div id="dash-empty" class="empty-box">
+              <strong>Start a local courier weight audit</strong>
+              <p>Import a Shiprocket, Delhivery, or generic courier CSV/XLSX — or load the clearly watermarked 100-shipment demonstration dataset to explore all features immediately.</p>
+              <div class="btn-row center-row">
+                <button id="empty-import-btn" type="button" class="btn btn-primary">Import Shipment CSV</button>
+                <button id="empty-demo-btn" type="button" class="btn btn-teal">Load Synthetic Demo (100)</button>
+              </div>
+            </div>
+
+            <div id="dash-content" class="hidden">
+              <div id="kpi-grid" class="kpi-grid"></div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Dispute Deadline Urgency (IST)</h2>
+                  <span id="deadline-note" class="panel-note">Explicit panel deadlines preferred over estimated rules</span>
+                </div>
+                <div id="deadline-strip" class="deadline-strip"></div>
+              </div>
+
+              <div class="two-col">
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Finding Classification Breakdown</h2>
+                    <span class="panel-note">Deterministic checks (duplicates excluded)</span>
+                  </div>
+                  <div id="chart-classifications"></div>
+                </div>
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Charged Weight Distribution</h2>
+                    <span class="panel-note">Excludes duplicate rows</span>
+                  </div>
+                  <div id="chart-weights"></div>
+                </div>
+              </div>
+
+              <div class="two-col">
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Courier Performance</h2>
+                    <span class="panel-note">Discrepancy rate &amp; ₹ at risk</span>
+                  </div>
+                  <div class="table-wrap" tabindex="0">
+                    <table id="courier-table">
+                      <thead>
+                        <tr>
+                          <th>Courier</th>
+                          <th class="num">Total</th>
+                          <th class="num">Findings</th>
+                          <th class="num">High</th>
+                          <th class="num">Rate %</th>
+                          <th class="num">₹ at Risk</th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2>Repeat SKU Hotspots</h2>
+                    <span class="panel-note">Re-weigh &amp; verify packaging</span>
+                  </div>
+                  <div class="table-wrap" tabindex="0">
+                    <table id="sku-table">
+                      <thead>
+                        <tr>
+                          <th>SKU</th>
+                          <th class="num">Shipments</th>
+                          <th class="num">Findings</th>
+                          <th class="num">No Dims</th>
+                          <th class="num">₹ at Risk</th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Prevention Recommendations</h2>
+                  <span class="panel-note">Actionable steps derived from audited rows</span>
+                </div>
+                <div id="rec-list" class="rec-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: SHIPMENTS -->
+          <section id="view-shipments" class="hidden" role="tabpanel" aria-label="Audited shipments">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Filter &amp; Search Shipments</h2>
+                <button id="reset-filters-btn" type="button" class="btn btn-sm">Reset Filters</button>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="f-search">Search AWB / Order / SKU</label>
+                  <input id="f-search" type="text" placeholder="e.g. 000900000001" />
+                </div>
+                <div class="field">
+                  <label for="f-class">Classification</label>
+                  <select id="f-class"></select>
+                </div>
+                <div class="field">
+                  <label for="f-deadline">Deadline Bucket</label>
+                  <select id="f-deadline"></select>
+                </div>
+                <div class="field">
+                  <label for="f-courier">Courier</label>
+                  <select id="f-courier"></select>
+                </div>
+                <div class="field">
+                  <label for="f-state">Claim Lifecycle</label>
+                  <select id="f-state"></select>
+                </div>
+                <div class="field">
+                  <label for="f-evidence">Evidence</label>
+                  <select id="f-evidence">
+                    <option value="all">All</option>
+                    <option value="MISSING">Missing proof</option>
+                    <option value="MATCHED_UNVERIFIED">Matched (unverified)</option>
+                    <option value="PARTIAL_MISSING_KEY_PROOF">Partial proof</option>
+                    <option value="VERIFIED_COMPLETE">Verified complete</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-sort">Sort by</label>
+                  <select id="f-sort">
+                    <option value="risk_desc">₹ at risk (high → low)</option>
+                    <option value="deadline_asc">Deadline (urgent first)</option>
+                    <option value="diff_desc">Weight diff (high → low)</option>
+                    <option value="row_asc">Source row order</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2 id="shipments-heading">Audited Shipments</h2>
+                <div class="btn-row">
+                  <button id="select-visible-btn" type="button" class="btn btn-sm">Select Page</button>
+                  <button id="select-all-filtered-btn" type="button" class="btn btn-sm">Select All Filtered</button>
+                  <button id="clear-sel-btn" type="button" class="btn btn-sm">Clear Selection</button>
+                  <span id="sel-count" class="panel-note">0 selected</span>
+                </div>
+              </div>
+              <div class="table-wrap" tabindex="0">
+                <table id="shipments-table">
+                  <thead>
+                    <tr>
+                      <th>Pick</th>
+                      <th>AWB / Order</th>
+                      <th>Courier</th>
+                      <th>SKU / Pack</th>
+                      <th class="num">Packed / Vol</th>
+                      <th class="num">Exp Slab</th>
+                      <th class="num">Charged</th>
+                      <th class="num">₹ Impact</th>
+                      <th>Classification</th>
+                      <th>Deadline (IST)</th>
+                      <th>Evidence</th>
+                      <th>State</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="pagination">
+                <span id="page-info">Showing 0 of 0</span>
+                <div class="btn-row">
+                  <button id="prev-page-btn" type="button" class="btn btn-sm">Prev</button>
+                  <button id="next-page-btn" type="button" class="btn btn-sm">Next</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: IMPORT & MAP -->
+          <section id="view-import" class="hidden" role="tabpanel" aria-label="Import data and map columns">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>1. Upload Files (Processed Locally)</h2>
+                <span class="panel-note">No server uploads · CSV &amp; unencrypted .xlsx supported</span>
+              </div>
+              <div class="form-grid">
+                <div class="file-box">
+                  <strong>Shipment / Discrepancy File *</strong>
+                  <small>Shiprocket, Delhivery, or generic courier CSV / XLSX</small>
+                  <input id="file-shipments" type="file" accept=".csv,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                </div>
+                <div class="file-box">
+                  <strong>SKU Master (Optional)</strong>
+                  <small>Dead weight, packaging weight, L×B×H, flyer/box</small>
+                  <input id="file-sku" type="file" accept=".csv,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                  <small id="sku-status"></small>
+                </div>
+                <div class="file-box">
+                  <strong>Rate Card (Optional)</strong>
+                  <small>Courier, service, zone, slabs, divisor, fuel %</small>
+                  <input id="file-rate" type="file" accept=".csv,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                  <small id="rate-status"></small>
+                </div>
+                <div class="file-box">
+                  <strong>Evidence Folder / Files (Optional)</strong>
+                  <small>Filename matched only; human verification required</small>
+                  <input id="file-evidence" type="file" multiple webkitdirectory />
+                  <small id="ev-status">0 files loaded</small>
+                </div>
+              </div>
+
+              <div class="btn-row mt-md">
+                <label for="default-provider" class="panel-note">Default provider:</label>
+                <select id="default-provider" class="input-auto">
+                  <option value="generic">Auto / Generic</option>
+                  <option value="shiprocket">Shiprocket</option>
+                  <option value="delhivery">Delhivery One</option>
+                  <option value="xpressbees">XpressBees</option>
+                  <option value="dtdc">DTDC</option>
+                  <option value="bluedart">Blue Dart</option>
+                </select>
+                <label for="default-unit" class="panel-note">Weight unit override:</label>
+                <select id="default-unit" class="input-auto">
+                  <option value="auto">Auto-detect from header</option>
+                  <option value="g">Force grams (g)</option>
+                  <option value="kg">Force kilograms (kg)</option>
+                </select>
+              </div>
+              <div id="import-warnings" class="mt-md"></div>
+            </div>
+
+            <div id="mapper-panel" class="panel hidden">
+              <div class="panel-head">
+                <h2>2. Column Mapping &amp; Preview</h2>
+                <button id="run-audit-btn" type="button" class="btn btn-primary">Run Audit</button>
+              </div>
+              <div id="mapper-grid" class="mapper-grid"></div>
+              <h3 class="mt-md">CSV Preview (first 5 rows)</h3>
+              <div class="table-wrap" tabindex="0">
+                <table id="preview-table">
+                  <thead></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: DISPUTES & EXPORT -->
+          <section id="view-disputes" class="hidden" role="tabpanel" aria-label="Disputes and export">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Bulk Claim Export &amp; Official Template</h2>
+                <span class="panel-note">Never auto-submits to courier portals</span>
+              </div>
+              <div class="alert alert-info">
+                <strong>Official Template Preservation</strong>
+                Upload your blank Delhivery One bulk claim CSV template to preserve exact column order and header names. Without an official template, exports are labeled <strong>DRAFT SCHEMA ONLY</strong>.
+              </div>
+              <div class="btn-row">
+                <label for="file-template" class="panel-note">Blank template CSV:</label>
+                <input id="file-template" type="file" accept=".csv,text/csv" />
+                <span id="template-status" class="badge b-muted">Draft schema</span>
+              </div>
+              <div class="btn-row mt-md">
+                <label for="bulk-provider-filter" class="panel-note">Bulk provider:</label>
+                <select id="bulk-provider-filter" class="input-auto">
+                  <option value="all">All providers</option>
+                  <option value="shiprocket">Shiprocket only</option>
+                  <option value="delhivery">Delhivery One only</option>
+                  <option value="xpressbees">XpressBees only</option>
+                  <option value="dtdc">DTDC only</option>
+                  <option value="bluedart">Blue Dart only</option>
+                </select>
+                <button id="export-selected-bulk-btn" type="button" class="btn btn-primary">Export Selected Bulk Claim CSV</button>
+                <button id="export-high-bulk-btn" type="button" class="btn">Export Eligible High-Confidence</button>
+                <button id="export-audit-csv-btn" type="button" class="btn">Export Full Audit Summary CSV (PII Stripped)</button>
+                <button id="export-freeze-btn" type="button" class="btn">Download Weight Freeze 6-Photo Checklist</button>
+                <button id="print-summary-btn" type="button" class="btn">Print Claim Summary</button>
+              </div>
+              <div id="bulk-export-msg" class="mt-md"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Local Claim Tracker Backup (Explicit Only)</h2>
+                <span class="panel-note">Not persisted automatically across reloads</span>
+              </div>
+              <div class="btn-row">
+                <button id="export-tracker-btn" type="button" class="btn">Export Tracker State JSON</button>
+                <label for="import-tracker-file" class="panel-note">Restore tracker JSON:</label>
+                <input id="import-tracker-file" type="file" accept=".json,application/json" />
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Local 3-Hop COD Remittance Reconciler (Optional)</h2>
+                <span class="panel-note">Catches unremitted COD, net shortfalls, duplicate debits &amp; RTO on Delivered</span>
+              </div>
+              <div class="form-grid">
+                <div class="file-box">
+                  <strong>Orders CSV (COD Collectible)</strong>
+                  <small>AWB/Order ID, COD Amount, Status, Payment Mode</small>
+                  <input id="cod-orders-file" type="file" accept=".csv,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                </div>
+                <div class="file-box">
+                  <strong>Remittance / Payout CSV</strong>
+                  <small>AWB/Order ID, Remitted Amount, Freight, COD/RTO Fee, Hold</small>
+                  <input id="cod-remit-file" type="file" accept=".csv,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                </div>
+              </div>
+              <div class="btn-row mt-md">
+                <button id="cod-run-btn" type="button" class="btn btn-primary btn-sm">Run COD Reconciliation</button>
+                <button id="cod-export-btn" type="button" class="btn btn-sm" disabled>Export COD Findings CSV</button>
+              </div>
+              <div id="cod-result" class="mt-md"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Action Queue (Discrepancies, Manual &amp; Outliers)</h2>
+                <div class="btn-row">
+                  <span id="queue-count" class="panel-note">0 items</span>
+                  <button id="queue-show-all-btn" type="button" class="btn btn-sm hidden">Show All</button>
+                </div>
+              </div>
+              <div class="table-wrap" tabindex="0">
+                <table id="queue-table">
+                  <thead>
+                    <tr>
+                      <th>AWB</th>
+                      <th>Courier</th>
+                      <th>Classification</th>
+                      <th>Deadline</th>
+                      <th class="num">₹ Impact</th>
+                      <th>Evidence</th>
+                      <th>Claim Eligibility</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: PRE-SHIP CALCULATOR -->
+          <section id="view-calculator" class="hidden" role="tabpanel" aria-label="Pre-shipment slab-trap calculator">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Pre-Shipment Slab-Trap Calculator</h2>
+                <span class="panel-note">Check before dispatch to avoid paying an extra slab</span>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label for="pc-dead">Product weight (g)</label><input id="pc-dead" type="number" min="1" value="400" /></div>
+                <div class="field"><label for="pc-pack">Packaging weight (g)</label><input id="pc-pack" type="number" min="0" value="0" /></div>
+                <div class="field"><label for="pc-l">Length (cm)</label><input id="pc-l" type="number" min="0" step="0.1" value="30" /></div>
+                <div class="field"><label for="pc-b">Breadth (cm)</label><input id="pc-b" type="number" min="0" step="0.1" value="20" /></div>
+                <div class="field"><label for="pc-h">Height (cm)</label><input id="pc-h" type="number" min="0" step="0.1" value="10" /></div>
+                <div class="field">
+                  <label for="pc-type">Packaging type</label>
+                  <select id="pc-type">
+                    <option value="box">Box / Carton</option>
+                    <option value="flyer">Flyer / Polybag (≤1kg check)</option>
+                  </select>
+                </div>
+                <div class="field"><label for="pc-div">Volumetric divisor</label><input id="pc-div" type="number" min="1" value="5000" /></div>
+                <div class="field"><label for="pc-step">Slab step (g)</label><input id="pc-step" type="number" min="1" value="500" /></div>
+                <div class="field"><label for="pc-min">Min weight (g)</label><input id="pc-min" type="number" min="1" value="500" /></div>
+                <div class="field"><label for="pc-rate">₹ per extra slab (optional)</label><input id="pc-rate" type="number" min="0" placeholder="e.g. 32" /></div>
+              </div>
+              <div class="btn-row mt-md">
+                <button id="pc-calc-btn" type="button" class="btn btn-primary">Calculate Billing Slab</button>
+              </div>
+              <div id="pc-result" class="mt-md"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Flat-Zone vs Slab Break-Even Comparator</h2>
+                <span class="panel-note">Check when switching to flat-rate-per-zone beats disputing weight slabs</span>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label for="fz-base">Slab base ₹ (first min wt)</label><input id="fz-base" type="number" min="0" value="45" /></div>
+                <div class="field"><label for="fz-addl">₹ per addl slab</label><input id="fz-addl" type="number" min="0" value="35" /></div>
+                <div class="field"><label for="fz-step">Slab step (g)</label><input id="fz-step" type="number" min="1" value="500" /></div>
+                <div class="field"><label for="fz-min">Min weight (g)</label><input id="fz-min" type="number" min="1" value="500" /></div>
+                <div class="field"><label for="fz-rate">Flat-zone rate ₹</label><input id="fz-rate" type="number" min="0" value="85" /></div>
+                <div class="field"><label for="fz-cap">Flat-zone max wt cap (g)</label><input id="fz-cap" type="number" min="1" value="2000" /></div>
+              </div>
+              <div class="btn-row mt-md">
+                <button id="fz-calc-btn" type="button" class="btn btn-primary btn-sm">Compare Pricing</button>
+              </div>
+              <div id="fz-result" class="mt-md"></div>
+            </div>
+          </section>
+
+          <!-- VIEW: SETTINGS & PRIVACY -->
+          <section id="view-settings" class="hidden" role="tabpanel" aria-label="Rules and privacy settings">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>IST Deadline &amp; Holiday Configuration</h2>
+                <button id="apply-settings-btn" type="button" class="btn btn-primary btn-sm">Apply &amp; Re-Audit</button>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="set-asof">Reference "As-of" Date (IST)</label>
+                  <input id="set-asof" type="date" />
+                </div>
+                <div class="field">
+                  <label for="set-sat">Treat Saturdays as Non-Working?</label>
+                  <select id="set-sat">
+                    <option value="false" selected>No (Mon–Sat working — conservative)</option>
+                    <option value="true">Yes (Mon–Fri working)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field mt-md">
+                <label for="set-holidays">Configured Holidays (YYYY-MM-DD, comma or newline separated)</label>
+                <textarea id="set-holidays"></textarea>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Active Rule Engine Summary</h2>
+                <span class="panel-note">Always verify account-specific rules in your seller panel</span>
+              </div>
+              <div id="rules-summary" class="table-wrap" tabindex="0"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Data Privacy &amp; Honest Limitations</h2>
+              </div>
+              <ul>
+                <li>All CSV parsing, XLSX reading, evidence matching, calculations, and exports run strictly in your local browser memory.</li>
+                <li>Customer names, phone numbers, emails, and addresses are stripped from exported summary CSVs by default.</li>
+                <li>No data is persisted to localStorage or remote servers unless you explicitly click Export Tracker State JSON.</li>
+                <li>WeightGuard never logs into couriers, bypasses CAPTCHAs, submits disputes automatically, or guarantees dispute approval.</li>
+                <li>Financial estimates require either explicit courier charge columns or a seller-supplied rate card; otherwise <strong>Amount unavailable</strong> is shown.</li>
+              </ul>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Shipment Detail Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer">
+        <div class="drawer-head">
+          <div>
+            <h2 id="drawer-title">Shipment Details</h2>
+            <div id="drawer-sub" class="panel-note"></div>
+          </div>
+          <button id="drawer-close-btn" type="button" class="btn btn-sm">Close</button>
+        </div>
+        <div id="drawer-body"></div>
+      </div>
+    </div>
+
+    <script type="module" src="./ui.mjs"></script>
+  </body>
+</html>

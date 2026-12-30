@@ -1,0 +1,70 @@
+{
+  "watermark": "SYNTHETIC DATA — DEMONSTRATION ONLY",
+  "generated_for_as_of_ist": "2026-12-28",
+  "cases": {
+    "000900000001": {
+      "description": "Mandatory 400g + 30x20x10cm divisor 5000 => 1.2kg => 1.5kg slab => NO DISCREPANCY",
+      "volumetricWeightG": 1200,
+      "expectedSlabG": 1500,
+      "chargedWeightG": 1500,
+      "classification": "NO DISCREPANCY"
+    },
+    "000900000002": {
+      "description": "Flyer <= 1000g charged volumetric 1500g",
+      "expectedSlabG": 500,
+      "chargedWeightG": 1500,
+      "isFlyerEligible": true,
+      "classification": "HIGH CONFIDENCE"
+    },
+    "000900000999": {
+      "description": "Exact 999g => 1000g slab",
+      "expectedSlabG": 1000,
+      "classification": "NO DISCREPANCY"
+    },
+    "000900001000": {
+      "description": "Exact 1000g flyer => 1000g slab vs charged 1500g",
+      "expectedSlabG": 1000,
+      "isFlyerEligible": true,
+      "classification": "HIGH CONFIDENCE"
+    },
+    "000900001001": {
+      "description": "Exact 1001g flyer => exceeds 1kg cap => 1500g slab",
+      "expectedSlabG": 1500,
+      "isFlyerEligible": false,
+      "classification": "NO DISCREPANCY"
+    },
+    "000900000006": {
+      "description": "Overcharged 2500g vs expected 500g slab (plus duplicate row excluded from totals)",
+      "expectedSlabG": 500,
+      "classification": "HIGH CONFIDENCE"
+    },
+    "000900000007": {
+      "description": "Missing dimensions & packaging",
+      "classification": "MEDIUM CONFIDENCE"
+    },
+    "000900000009": {
+      "description": "Existing active claim DLV-CLM-7712",
+      "hasActiveExistingClaim": true
+    },
+    "000900000010": {
+      "description": "Expired Shiprocket deadline",
+      "deadlineBucket": "EXPIRED"
+    },
+    "000900000011": {
+      "description": "Invalid dates 2026-02-30 and 32/13/2026",
+      "deadlineBucket": "UNCERTAIN"
+    },
+    "000900000012": {
+      "description": "Negative applied/dead weight & charge rejected",
+      "classification": "INSUFFICIENT DATA"
+    },
+    "000900000013": {
+      "description": "1000x unit confusion",
+      "classification": "MANUAL REVIEW"
+    },
+    "000900000014": {
+      "description": "Multi-package shipment",
+      "classification": "MANUAL REVIEW"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# Dependencies & build caches
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.cache/
+.tmp/
+tmp/
+_site/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & local env secrets
+*.log
+.env
+.env.*
+
+# Release archives & private business docs (never commit directly)
+exports/
+*.zip
+business/
+review-pack/
+pitch/

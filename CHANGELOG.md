@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to **WeightGuard (`courier-weight-audit-engine`)** are documented here.
+
+## [2.0.0] — 2026-12-30 (Red-Team Hardened Release)
+### Added
+- **Engine v2.0.0 7-Stage Traceable Pipeline** (`engine-v2/pipeline.mjs`), Researcher CLI (`engine-v2/wg-cli.mjs`), and labeled synthetic ablation harness (`engine-v2/eval/run_eval.mjs`).
+- **18-Test Red-Team Regression Suite** (`tests/redteam-regression.test.mjs`) locking every defect reproduced during the hostile jury, tester, cheater, and local server audit (`reports/RED_TEAM_JURY_FAILURE_AUDIT.md`).
+- GitHub Actions CI matrix (Ubuntu + Windows, Node 22/24, Python 3.12) and GitHub Pages live demo workflow.
+- Hardened `launch_weightguard.py` loopback server (`Host` allowlist, asset allowlist, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`, HTTP `CSP`).
+- UTF-16LE/BE BOM detection and clear error message for invalid UTF-8 / Windows-1252 CSVs.
+
+### Fixed
+- **Privacy (`RT-23`):** `"Delete All Local Data"` now wipes COD reconciliation tables, file inputs, DOM output, and disables export button.
+- **Accounting (`RT-03`, `RT-04`, `RT-05`):** Trailing `Cr` credit notes parse negative instead of positive charges; rate cards map `cod_fee_inr` and parse `%` FSC/GST strings; GST/FSC drift checks use pre-tax base freight instead of tax-inclusive totals.
+- **COD Reconciler (`RT-06`):** Single-counted `RTO_ON_DELIVERED` shortfall, dual AWB/Order-ID lookup, `"Return Delivered"` exclusion, multi-line AWB deduplication, negative `remitted` reversal handling, and standalone negative fee clamping.
+- **Parsers & XLSX (`RT-07`–`RT-11`, `RT-15a–d`, `RT-16`):** Hard PII priority over logistics exemptions, zero-width formula bypass (`\u200b=`), banner-row skipping, comma/`lb`/`oz`/mixed-unit dimensions, ambiguous `DD/MM` vs `MM/DD` warnings, non-guaranteed date-only panel deadlines, XML namespaces, Mac `date1904`, escaped custom Excel formats, duplicate ZIP rejection, streaming zip-bomb guard, and `512`-col / `50k`-row caps.
+- **Tracker, Evidence & Exports (`RT-01b`, `RT-02`, `RT-12`–`RT-14`):** Null-prototype tracker state rejecting `__proto__`/`constructor`/`prototype`, forged recovery sanity checks, dynamic `Claim Type` labels, `Client Weight`/`Correct Weight` template aliases, `0`-byte/`.exe` evidence blocking, and `AWB...` prefix matching.
+- **UI Polish:** Fixed `.nav-pill.alert` CSS collision inflating sidebar urgent-count badge.
+
+## [1.3.0] — 2026-12-29
+- Added `validation-loop/` wild test-case fixtures (`34` public-source reconstructions) and `19` wild-world regression tests (`180/180` pass).
+
+## [1.2.0] — 2026-12-28
+- Added Zone Mismatch (`PP15`), RTO-on-Delivered (`PP30`), FSC/ODA/GST Surcharge Drift (`PP31`), 3-Hop COD Remittance Reconciler (`PP28`), Flat-Zone Break-Even Comparator (`PP24`), Tier 1–3 escalation letters, and printable Weight Freeze 6-photo checklist (`161/161` pass).
+
+## [1.0.0] — 2026-12-28
+- Initial 9-module offline-first browser workspace, versioned `config/courier-rules.json`, synthetic datasets (`100`–`10,000` rows), and Windows launcher.
