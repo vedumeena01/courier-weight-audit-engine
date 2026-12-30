@@ -51,19 +51,19 @@ jobs:
       - name: Hygiene check (zero remote JS sinks or raw imports in bundle)
         shell: bash
         run: |
-          node -e "
-            const fs = require('fs');
-            const ui = fs.readFileSync('app/ui.mjs', 'utf8');
-            if (/\\.(innerHTML|outerHTML|insertAdjacentHTML)\\s*=|document\\.write\\(|\\beval\\(|new\\s+Function/.test(ui)) {
-              throw new Error('Unsafe DOM sink detected in app/ui.mjs');
-            }
-            const b = fs.readFileSync('dist/offline-app/bundle.js', 'utf8');
-            if (/^\s*(import|export)\s/m.test(b)) {
-              throw new Error('Raw import/export leaked into dist/offline-app/bundle.js');
-            }
-            const urls = (b.match(/https?:\/\/[^\s"'`<>)]+/gi) || []).filter(u => u !== 'http://www.w3.org/2000/svg');
-            if (urls.length > 0) {
-              throw new Error('Unexpected remote URL(s) inside offline bundle.js: ' + urls.join(', '));
-            }
-            console.log('Hygiene checks passed (0 sinks, 0 raw imports, 0 external URLs).');
-          "
+          node --input-type=module <<'EOF'
+          import fs from 'node:fs';
+          const ui = fs.readFileSync('app/ui.mjs', 'utf8');
+          if (/\.(innerHTML|outerHTML|insertAdjacentHTML)\s*=|document\.write\(|\beval\(|new\s+Function/.test(ui)) {
+            throw new Error('Unsafe DOM sink detected in app/ui.mjs');
+          }
+          const b = fs.readFileSync('dist/offline-app/bundle.js', 'utf8');
+          if (/^\s*(import|export)\s/m.test(b)) {
+            throw new Error('Raw import/export leaked into dist/offline-app/bundle.js');
+          }
+          const urls = (b.match(/https?:\/\/[^\s"'`<>)]+/gi) || []).filter(u => u !== 'http://www.w3.org/2000/svg');
+          if (urls.length > 0) {
+            throw new Error('Unexpected remote URL(s) inside offline bundle.js: ' + urls.join(', '));
+          }
+          console.log('Hygiene checks passed (0 sinks, 0 raw imports, 0 external URLs).');
+          EOF
