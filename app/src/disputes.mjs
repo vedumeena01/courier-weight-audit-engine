@@ -23,6 +23,8 @@ export const LIFECYCLE_STATES = Object.freeze([
   'Closed',
 ]);
 
+/** States before a claim has been filed with the courier. */
+export const PRE_CLAIM_STATES = new Set(['Detected', 'Reviewed', 'Evidence incomplete', 'Ready for submission']);
 const ACTIVE_CLAIM_STATES = new Set(['Submitted', 'Under review', 'Escalated']);
 const NON_CLAIMABLE_CLASSIFICATIONS = new Set([
   'NO DISCREPANCY',
@@ -91,6 +93,41 @@ export function canSubmitClaim(row, { requireKnownAmount = false } = {}) {
       : 'Eligible for draft preparation (confirm exact rules in seller panel).',
     ...(warning ? { warning } : {}),
   };
+}
+
+/**
+ * Evidence status to show for a row. A fair charge with no claim filed needs no proof,
+ * so it reads NOT_NEEDED instead of MISSING.
+ */
+export function getEvidenceStatus(row, evidenceMatch = null) {
+  const status = evidenceMatch?.status || 'MISSING';
+  if (status === 'MISSING' && row.classification === 'NO DISCREPANCY' && PRE_CLAIM_STATES.has(row.lifecycleState)) {
+    return 'NOT_NEEDED';
+  }
+  return status;
+}
+
+const CLASS_ORDER = ['HIGH CONFIDENCE', 'MEDIUM CONFIDENCE', 'MANUAL REVIEW', 'LOW CONFIDENCE', 'INSUFFICIENT DATA', 'NO DISCREPANCY'];
+
+/** Sort by time left. Closed windows and unknown deadlines come after open ones. */
+export function compareByDeadline(a, b) {
+  const rank = (r) => (r.deadline?.bucket === 'EXPIRED' ? 2 : Number.isFinite(r.deadline?.hoursRemaining) ? 0 : 1);
+  return rank(a) - rank(b) || (rank(a) === 0 ? a.deadline.hoursRemaining - b.deadline.hoursRemaining : 0);
+}
+
+/** Work order: claims that can be filed now, then the rest by confidence, urgency and amount. Duplicates come last. */
+export function compareByPriority(a, b) {
+  const cls = (r) => {
+    const i = CLASS_ORDER.indexOf(r.classification);
+    return i === -1 ? CLASS_ORDER.length : i;
+  };
+  return (
+    Number(Boolean(a.isDuplicate)) - Number(Boolean(b.isDuplicate)) ||
+    Number(canSubmitClaim(b).allowed) - Number(canSubmitClaim(a).allowed) ||
+    cls(a) - cls(b) ||
+    compareByDeadline(a, b) ||
+    (b.candidateDisputeInr ?? -1) - (a.candidateDisputeInr ?? -1)
+  );
 }
 
 /**

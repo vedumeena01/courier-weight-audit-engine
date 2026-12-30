@@ -202,11 +202,13 @@
                     <option value="MATCHED_UNVERIFIED">Matched (unverified)</option>
                     <option value="PARTIAL_MISSING_KEY_PROOF">Partial proof</option>
                     <option value="VERIFIED_COMPLETE">Verified complete</option>
+                    <option value="NOT_NEEDED">Not needed (fair charge)</option>
                   </select>
                 </div>
                 <div class="field">
                   <label for="f-sort">Sort by</label>
                   <select id="f-sort">
+                    <option value="priority">Act first (default)</option>
                     <option value="risk_desc">₹ at risk (high → low)</option>
                     <option value="deadline_asc">Deadline (urgent first)</option>
                     <option value="diff_desc">Weight diff (high → low)</option>
@@ -232,14 +234,14 @@
                     <tr>
                       <th>Pick</th>
                       <th>AWB / Order</th>
+                      <th>Classification</th>
+                      <th>Deadline (IST)</th>
+                      <th class="num">₹ Impact</th>
                       <th>Courier</th>
                       <th>SKU / Pack</th>
                       <th class="num">Packed / Vol</th>
                       <th class="num">Exp Slab</th>
                       <th class="num">Charged</th>
-                      <th class="num">₹ Impact</th>
-                      <th>Classification</th>
-                      <th>Deadline (IST)</th>
                       <th>Evidence</th>
                       <th>State</th>
                     </tr>

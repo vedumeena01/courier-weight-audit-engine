@@ -3,7 +3,15 @@
 All notable changes to **WeightGuard (`courier-weight-audit-engine`)** are documented here.
 
 ## Unreleased
+### Fixed
+- A fair charge no longer shows a dispute amount or a red "Missing" proof badge. The amount held by the courier is still in the shipment details, and proof reads "Not needed".
+- Deadline counts on the dashboard and in the command line tool no longer include fair charges. In the demo data all 6 "urgent" parcels were fair.
+- Shipments and the dispute queue now start with claims that can be filed today, most urgent first. Closed windows no longer come before open ones.
+- Result, deadline and amount come right after the AWB, so they stay visible on small screens.
+- Added `tests/fair-charge.test.mjs` with 9 tests, 211 in total.
+
 ### Changed
+- The product page now speaks to couriers as well as sellers, and describes a pilot in place of seller prices.
 - New README graphics, a `docs/README.md` index, and a working contact link on the product page.
 - Moved `reports/` and `research/` into `docs/`, and the engine plan to `docs/ENGINE_PLAN.md`.
 

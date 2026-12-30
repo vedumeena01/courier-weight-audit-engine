@@ -16,7 +16,7 @@ import { autoMapHeaders, guessCsvPreset, identifyPiiColumns } from '../app/src/c
 import { DEFAULT_COURIER_RULES } from '../app/src/rules.mjs';
 import { auditShipments } from '../app/src/engine.mjs';
 import { matchEvidenceFiles } from '../app/src/evidence.mjs';
-import { canSubmitClaim } from '../app/src/disputes.mjs';
+import { canSubmitClaim, getEvidenceStatus } from '../app/src/disputes.mjs';
 import { getEscalationContacts } from '../app/src/escalation.mjs';
 
 export const ENGINE_VERSION = '2.0.0';
@@ -95,6 +95,7 @@ export function buildShipmentTrace(row, evidenceMatch = null, rulesConfig = DEFA
 
   // Stage 6: Evidence Token Match & Human Gate
   const ev = evidenceMatch || { status: 'MISSING', files: [], allHumanVerified: false, missingWarnings: ['No evidence folder loaded.'] };
+  const evStatus = getEvidenceStatus(row, ev);
   if (row.classification === 'HIGH CONFIDENCE' || row.classification === 'MEDIUM CONFIDENCE') {
     if (ev.status === 'MISSING') {
       assumptionsMissing.push('pre_dispatch_photo_missing');
@@ -176,10 +177,10 @@ export function buildShipmentTrace(row, evidenceMatch = null, rulesConfig = DEFA
       },
       {
         stage: '6. EVIDENCE_INDEX',
-        status: ev.status === 'VERIFIED_COMPLETE' ? 'OK' : ev.status === 'MISSING' ? 'WARN' : 'HOLD',
+        status: evStatus === 'VERIFIED_COMPLETE' || evStatus === 'NOT_NEEDED' ? 'OK' : evStatus === 'MISSING' ? 'WARN' : 'HOLD',
         inputs: { matchedFiles: ev.files?.length || 0 },
-        output: { status: ev.status, allHumanVerified: Boolean(ev.allHumanVerified), files: (ev.files || []).map((f) => f.name) },
-        note: (ev.missingWarnings || []).join(' ') || 'Evidence matched and human verified.',
+        output: { status: evStatus, allHumanVerified: Boolean(ev.allHumanVerified), files: (ev.files || []).map((f) => f.name) },
+        note: evStatus === 'NOT_NEEDED' ? 'Fair charge, so no dispute evidence is needed.' : (ev.missingWarnings || []).join(' ') || 'Evidence matched and human verified.',
       },
       {
         stage: '7. DECISION_ACTION',

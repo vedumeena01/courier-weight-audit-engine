@@ -39,7 +39,7 @@ jobs:
       - name: Rebuild offline bundle and verify sync
         run: npm run build
 
-      - name: Run full 202-test QA + wild-world + engine-v2 + red-team suite
+      - name: Run all 211 tests
         run: npm test
 
       - name: Verify synthetic CLI audit (offline)

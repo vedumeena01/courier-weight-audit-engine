@@ -37,8 +37,11 @@ import {
   buildBulkClaimBatches,
   buildBulkClaimCsv,
   canSubmitClaim,
+  compareByDeadline,
+  compareByPriority,
   exportTrackerState,
   generateDisputeDraft,
+  getEvidenceStatus,
   importTrackerState,
   parseBlankClaimTemplate,
 } from './src/disputes.mjs';
@@ -74,7 +77,7 @@ const state = {
     courier: 'all',
     lifecycle: 'all',
     evidence: 'all',
-    sort: 'risk_desc',
+    sort: 'priority',
   },
   drawerKey: null,
 };
@@ -137,8 +140,10 @@ function deadlineBadge(dl) {
   return el('span', 'badge b-ok', dl.label);
 }
 
-function evidenceBadge(ev) {
-  if (!ev || ev.status === 'MISSING') return el('span', 'badge b-high', 'Missing');
+function evidenceBadge(row, ev) {
+  const status = getEvidenceStatus(row, ev);
+  if (status === 'NOT_NEEDED') return el('span', 'badge b-muted', 'Not needed');
+  if (status === 'MISSING') return el('span', 'badge b-high', 'Missing');
   if (ev.status === 'VERIFIED_COMPLETE') return el('span', 'badge b-ok', 'Verified');
   if (ev.status === 'VERIFIED_PARTIAL') return el('span', 'badge b-low', 'Verified (partial)');
   if (ev.status === 'MATCHED_UNVERIFIED') return el('span', 'badge b-med', 'Unverified match');
@@ -388,15 +393,16 @@ function getFilteredShipments() {
     if (state.filters.courier !== 'all' && r.courier !== state.filters.courier) return false;
     if (state.filters.lifecycle !== 'all' && r.lifecycleState !== state.filters.lifecycle) return false;
     if (state.filters.evidence !== 'all') {
-      const st = state.evidenceMap.get(r.key)?.status || 'MISSING';
+      const st = getEvidenceStatus(r, state.evidenceMap.get(r.key));
       if (st !== state.filters.evidence) return false;
     }
     return true;
   });
 
   const sort = state.filters.sort;
-  if (sort === 'risk_desc') rows.sort((a, b) => (b.candidateDisputeInr ?? -1) - (a.candidateDisputeInr ?? -1));
-  else if (sort === 'deadline_asc') rows.sort((a, b) => (a.deadline.hoursRemaining ?? 9e9) - (b.deadline.hoursRemaining ?? 9e9));
+  if (sort === 'priority') rows.sort(compareByPriority);
+  else if (sort === 'risk_desc') rows.sort((a, b) => (b.candidateDisputeInr ?? -1) - (a.candidateDisputeInr ?? -1));
+  else if (sort === 'deadline_asc') rows.sort(compareByDeadline);
   else if (sort === 'diff_desc') rows.sort((a, b) => (b.weightDiffG ?? -9e9) - (a.weightDiffG ?? -9e9));
   else rows.sort((a, b) => a.sourceRow - b.sourceRow);
   return rows;
@@ -441,13 +447,6 @@ function renderShipmentsTable() {
     if (r.isDuplicate) idTd.appendChild(el('span', 'badge b-muted', 'DUPLICATE'));
     tr.appendChild(idTd);
 
-    tr.appendChild(el('td', '', r.courier));
-    tr.appendChild(el('td', '', `${r.sku || '—'} · ${r.packagingType || '?'}`));
-    tr.appendChild(el('td', 'num', `${r.totalPackedWeightG ?? '—'}g / ${r.volumetricWeightG ?? '—'}g`));
-    tr.appendChild(el('td', 'num', r.expectedSlabG !== null ? `${r.expectedSlabG}g` : '—'));
-    tr.appendChild(el('td', 'num', r.chargedWeightG !== null ? `${r.chargedWeightG}g` : '—'));
-    tr.appendChild(el('td', 'num', formatINR(r.candidateDisputeInr, { showUnavailable: false })));
-
     const cTd = el('td');
     cTd.appendChild(classBadge(r.classification));
     tr.appendChild(cTd);
@@ -457,8 +456,15 @@ function renderShipmentsTable() {
     if (r.deadline.deadlineIst) dTd.appendChild(el('div', 'panel-note', r.deadline.deadlineIst));
     tr.appendChild(dTd);
 
+    tr.appendChild(el('td', 'num', formatINR(r.candidateDisputeInr, { showUnavailable: false })));
+    tr.appendChild(el('td', '', r.courier));
+    tr.appendChild(el('td', '', `${r.sku || '—'} · ${r.packagingType || '?'}`));
+    tr.appendChild(el('td', 'num', `${r.totalPackedWeightG ?? '—'}g / ${r.volumetricWeightG ?? '—'}g`));
+    tr.appendChild(el('td', 'num', r.expectedSlabG !== null ? `${r.expectedSlabG}g` : '—'));
+    tr.appendChild(el('td', 'num', r.chargedWeightG !== null ? `${r.chargedWeightG}g` : '—'));
+
     const eTd = el('td');
-    eTd.appendChild(evidenceBadge(state.evidenceMap.get(r.key)));
+    eTd.appendChild(evidenceBadge(r, state.evidenceMap.get(r.key)));
     tr.appendChild(eTd);
 
     tr.appendChild(el('td', '', r.lifecycleState));
@@ -485,7 +491,7 @@ function renderDisputesQueue() {
           r.classification === CLASSIFICATIONS.LOW ||
           r.classification === CLASSIFICATIONS.MANUAL)
     )
-    .sort((a, b) => (a.deadline.hoursRemaining ?? 9e9) - (b.deadline.hoursRemaining ?? 9e9));
+    .sort(compareByPriority);
   const limit = state.queueShowAll ? items.length : 200;
   const shown = items.slice(0, limit);
   document.getElementById('queue-count').textContent =
@@ -502,7 +508,7 @@ function renderDisputesQueue() {
     const cTd = el('td'); cTd.appendChild(classBadge(r.classification)); tr.appendChild(cTd);
     const dTd = el('td'); dTd.appendChild(deadlineBadge(r.deadline)); tr.appendChild(dTd);
     tr.appendChild(el('td', 'num', formatINR(r.candidateDisputeInr)));
-    const eTd = el('td'); eTd.appendChild(evidenceBadge(state.evidenceMap.get(r.key))); tr.appendChild(eTd);
+    const eTd = el('td'); eTd.appendChild(evidenceBadge(r, state.evidenceMap.get(r.key))); tr.appendChild(eTd);
     tr.appendChild(el('td', '', elig.allowed ? 'Eligible (draft)' : elig.reason));
     const aTd = el('td');
     const openBtn = el('button', 'btn btn-sm', 'Open');
@@ -530,7 +536,7 @@ function openDrawer(key) {
   const badges = el('div', 'btn-row');
   badges.appendChild(classBadge(r.classification));
   badges.appendChild(deadlineBadge(r.deadline));
-  badges.appendChild(evidenceBadge(ev));
+  badges.appendChild(evidenceBadge(r, ev));
   if (r.isFlyerEligible) badges.appendChild(el('span', 'badge b-ok', 'Flyer ≤1kg rule'));
   if (r.isRto) badges.appendChild(el('span', 'badge b-med', 'RTO'));
   if (r.isDuplicate) badges.appendChild(el('span', 'badge b-muted', 'Duplicate (excluded from totals)'));
@@ -641,7 +647,7 @@ function openDrawer(key) {
   const evHead = el('div', 'panel-head');
   evHead.appendChild(el('h3', '', 'Matched Evidence Files'));
   const evBadgeWrap = el('span');
-  evBadgeWrap.appendChild(evidenceBadge(ev));
+  evBadgeWrap.appendChild(evidenceBadge(r, ev));
   evHead.appendChild(evBadgeWrap);
   evPanel.appendChild(evHead);
   let draftTextarea = null;
@@ -664,7 +670,7 @@ function openDrawer(key) {
         else state.verifiedEvidenceKeys.delete(vk);
         state.evidenceMap = matchEvidenceFiles(state.audit.rows, state.evidenceFiles, state.verifiedEvidenceKeys);
         const updatedEv = state.evidenceMap.get(key);
-        evBadgeWrap.replaceChildren(evidenceBadge(updatedEv));
+        evBadgeWrap.replaceChildren(evidenceBadge(r, updatedEv));
         if (draftTextarea && draftTextarea.dataset.dirty !== 'true') {
           draftTextarea.value = generateDisputeDraft(r, updatedEv);
         }
@@ -898,7 +904,7 @@ function exportAuditSummaryCsv() {
     'Deadline Bucket': r.deadline.bucket,
     'Deadline IST': r.deadline.deadlineIst ?? '',
     'Lifecycle State': r.lifecycleState,
-    'Evidence Status': state.evidenceMap.get(r.key)?.status || 'MISSING',
+    'Evidence Status': getEvidenceStatus(r, state.evidenceMap.get(r.key)),
     Duplicate: r.isDuplicate ? 'true' : 'false',
     Reason: r.reasons.join(' | '),
   }));
@@ -1154,12 +1160,12 @@ document.getElementById('queue-show-all-btn').addEventListener('click', () => {
 });
 
 document.getElementById('reset-filters-btn').addEventListener('click', () => {
-  state.filters = { search: '', classification: 'all', deadline: 'all', courier: 'all', lifecycle: 'all', evidence: 'all', sort: 'risk_desc' };
+  state.filters = { search: '', classification: 'all', deadline: 'all', courier: 'all', lifecycle: 'all', evidence: 'all', sort: 'priority' };
   document.getElementById('f-search').value = '';
   ['f-class', 'f-deadline', 'f-courier', 'f-state', 'f-evidence'].forEach((id) => {
     document.getElementById(id).value = 'all';
   });
-  document.getElementById('f-sort').value = 'risk_desc';
+  document.getElementById('f-sort').value = 'priority';
   state.page = 1;
   renderShipmentsTable();
 });

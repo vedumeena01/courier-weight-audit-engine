@@ -15,7 +15,7 @@ WeightGuard reads a courier's weight discrepancy file and works out what each pa
 
 <div align="center">
 
-<img src=".github/assets/numbers-1.svg" width="410" alt="202 automated tests pass on Windows and Linux. 0 files uploaded, it all runs in your browser."> <img src=".github/assets/numbers-2.svg" width="410" alt="0.45 seconds to audit 10,000 made-up shipments on one PC. 6 courier rule sets, kept as plain JSON.">
+<img src=".github/assets/numbers-1.svg" width="410" alt="211 automated tests pass on Windows and Linux. 0 files uploaded, it all runs in your browser."> <img src=".github/assets/numbers-2.svg" width="410" alt="0.45 seconds to audit 10,000 made-up shipments on one PC. 6 courier rule sets, kept as plain JSON.">
 
 </div>
 
@@ -117,7 +117,7 @@ The same project wrote both the test shipments and the engine, so this shows tha
 ## Tests
 
 ```sh
-npm test         # 202 tests, one of them needs Python 3.8 or newer
+npm test         # 211 tests, one of them needs Python 3.8 or newer
 npm run build    # rebuild dist/offline-app
 npm run bench    # timings
 npm run eval     # comparison with the spreadsheet formula

@@ -2038,6 +2038,7 @@ function resolveProviderRule(rulesConfig, providerName = '', courierName = '') {
 /* bundled import from src/engine.mjs */
 /* bundled import from src/engine.mjs */
 /* bundled import from src/engine.mjs */
+/* bundled import from src/engine.mjs */
 const EPS = 1e-6;
 const CLASSIFICATIONS = Object.freeze({
   HIGH: 'HIGH CONFIDENCE',
@@ -2915,6 +2916,15 @@ function auditShipments({
     }
   }
 
+  // A fair charge has nothing to dispute, so it must not carry a dispute amount (the hold stays in
+  // reportedAdditionalInr). Runs after the outlier check, which can still turn a row into a finding.
+  // Rows with a claim already filed keep the amount for the tracker totals.
+  for (const row of results) {
+    if (row.classification === CLASSIFICATIONS.NONE && PRE_CLAIM_STATES.has(row.lifecycleState)) {
+      row.candidateDisputeInr = null;
+    }
+  }
+
   // Compute non-double-counted financial & operational aggregates.
   const financials = {
     reported_additional_inr: 0,
@@ -3007,7 +3017,10 @@ function auditShipments({
       financials.actual_recovered_inr += r.recoveredInr;
     }
 
-    if (r.deadline.bucket === 'EXPIRING_24H') counts.expiring24h += 1;
+    // A dispute deadline only matters when there is something to dispute.
+    if (r.classification === CLASSIFICATIONS.NONE && PRE_CLAIM_STATES.has(r.lifecycleState)) {
+      // Fair charge: not counted.
+    } else if (r.deadline.bucket === 'EXPIRING_24H') counts.expiring24h += 1;
     else if (r.deadline.bucket === 'EXPIRING_48H') counts.expiring48h += 1;
     else if (r.deadline.bucket === 'EXPIRING_5D') counts.expiring5d += 1;
     else if (r.deadline.bucket === 'EXPIRED') counts.expired += 1;
@@ -3798,6 +3811,8 @@ const LIFECYCLE_STATES = Object.freeze([
   'Closed',
 ]);
 
+/** States before a claim has been filed with the courier. */
+const PRE_CLAIM_STATES = new Set(['Detected', 'Reviewed', 'Evidence incomplete', 'Ready for submission']);
 const ACTIVE_CLAIM_STATES = new Set(['Submitted', 'Under review', 'Escalated']);
 const NON_CLAIMABLE_CLASSIFICATIONS = new Set([
   'NO DISCREPANCY',
@@ -3865,6 +3880,41 @@ function canSubmitClaim(row, { requireKnownAmount = false } = {}) {
       : 'Eligible for draft preparation (confirm exact rules in seller panel).',
     ...(warning ? { warning } : {}),
   };
+}
+
+/**
+ * Evidence status to show for a row. A fair charge with no claim filed needs no proof,
+ * so it reads NOT_NEEDED instead of MISSING.
+ */
+function getEvidenceStatus(row, evidenceMatch = null) {
+  const status = evidenceMatch?.status || 'MISSING';
+  if (status === 'MISSING' && row.classification === 'NO DISCREPANCY' && PRE_CLAIM_STATES.has(row.lifecycleState)) {
+    return 'NOT_NEEDED';
+  }
+  return status;
+}
+
+const CLASS_ORDER = ['HIGH CONFIDENCE', 'MEDIUM CONFIDENCE', 'MANUAL REVIEW', 'LOW CONFIDENCE', 'INSUFFICIENT DATA', 'NO DISCREPANCY'];
+
+/** Sort by time left. Closed windows and unknown deadlines come after open ones. */
+function compareByDeadline(a, b) {
+  const rank = (r) => (r.deadline?.bucket === 'EXPIRED' ? 2 : Number.isFinite(r.deadline?.hoursRemaining) ? 0 : 1);
+  return rank(a) - rank(b) || (rank(a) === 0 ? a.deadline.hoursRemaining - b.deadline.hoursRemaining : 0);
+}
+
+/** Work order: claims that can be filed now, then the rest by confidence, urgency and amount. Duplicates come last. */
+function compareByPriority(a, b) {
+  const cls = (r) => {
+    const i = CLASS_ORDER.indexOf(r.classification);
+    return i === -1 ? CLASS_ORDER.length : i;
+  };
+  return (
+    Number(Boolean(a.isDuplicate)) - Number(Boolean(b.isDuplicate)) ||
+    Number(canSubmitClaim(b).allowed) - Number(canSubmitClaim(a).allowed) ||
+    cls(a) - cls(b) ||
+    compareByDeadline(a, b) ||
+    (b.candidateDisputeInr ?? -1) - (a.candidateDisputeInr ?? -1)
+  );
 }
 
 /**
@@ -4272,6 +4322,7 @@ function buildShipmentTrace(row, evidenceMatch = null, rulesConfig = DEFAULT_COU
 
   // Stage 6: Evidence Token Match & Human Gate
   const ev = evidenceMatch || { status: 'MISSING', files: [], allHumanVerified: false, missingWarnings: ['No evidence folder loaded.'] };
+  const evStatus = getEvidenceStatus(row, ev);
   if (row.classification === 'HIGH CONFIDENCE' || row.classification === 'MEDIUM CONFIDENCE') {
     if (ev.status === 'MISSING') {
       assumptionsMissing.push('pre_dispatch_photo_missing');
@@ -4353,10 +4404,10 @@ function buildShipmentTrace(row, evidenceMatch = null, rulesConfig = DEFAULT_COU
       },
       {
         stage: '6. EVIDENCE_INDEX',
-        status: ev.status === 'VERIFIED_COMPLETE' ? 'OK' : ev.status === 'MISSING' ? 'WARN' : 'HOLD',
+        status: evStatus === 'VERIFIED_COMPLETE' || evStatus === 'NOT_NEEDED' ? 'OK' : evStatus === 'MISSING' ? 'WARN' : 'HOLD',
         inputs: { matchedFiles: ev.files?.length || 0 },
-        output: { status: ev.status, allHumanVerified: Boolean(ev.allHumanVerified), files: (ev.files || []).map((f) => f.name) },
-        note: (ev.missingWarnings || []).join(' ') || 'Evidence matched and human verified.',
+        output: { status: evStatus, allHumanVerified: Boolean(ev.allHumanVerified), files: (ev.files || []).map((f) => f.name) },
+        note: evStatus === 'NOT_NEEDED' ? 'Fair charge, so no dispute evidence is needed.' : (ev.missingWarnings || []).join(' ') || 'Evidence matched and human verified.',
       },
       {
         stage: '7. DECISION_ACTION',
@@ -4496,7 +4547,7 @@ const state = {
     courier: 'all',
     lifecycle: 'all',
     evidence: 'all',
-    sort: 'risk_desc',
+    sort: 'priority',
   },
   drawerKey: null,
 };
@@ -4559,8 +4610,10 @@ function deadlineBadge(dl) {
   return el('span', 'badge b-ok', dl.label);
 }
 
-function evidenceBadge(ev) {
-  if (!ev || ev.status === 'MISSING') return el('span', 'badge b-high', 'Missing');
+function evidenceBadge(row, ev) {
+  const status = getEvidenceStatus(row, ev);
+  if (status === 'NOT_NEEDED') return el('span', 'badge b-muted', 'Not needed');
+  if (status === 'MISSING') return el('span', 'badge b-high', 'Missing');
   if (ev.status === 'VERIFIED_COMPLETE') return el('span', 'badge b-ok', 'Verified');
   if (ev.status === 'VERIFIED_PARTIAL') return el('span', 'badge b-low', 'Verified (partial)');
   if (ev.status === 'MATCHED_UNVERIFIED') return el('span', 'badge b-med', 'Unverified match');
@@ -4810,15 +4863,16 @@ function getFilteredShipments() {
     if (state.filters.courier !== 'all' && r.courier !== state.filters.courier) return false;
     if (state.filters.lifecycle !== 'all' && r.lifecycleState !== state.filters.lifecycle) return false;
     if (state.filters.evidence !== 'all') {
-      const st = state.evidenceMap.get(r.key)?.status || 'MISSING';
+      const st = getEvidenceStatus(r, state.evidenceMap.get(r.key));
       if (st !== state.filters.evidence) return false;
     }
     return true;
   });
 
   const sort = state.filters.sort;
-  if (sort === 'risk_desc') rows.sort((a, b) => (b.candidateDisputeInr ?? -1) - (a.candidateDisputeInr ?? -1));
-  else if (sort === 'deadline_asc') rows.sort((a, b) => (a.deadline.hoursRemaining ?? 9e9) - (b.deadline.hoursRemaining ?? 9e9));
+  if (sort === 'priority') rows.sort(compareByPriority);
+  else if (sort === 'risk_desc') rows.sort((a, b) => (b.candidateDisputeInr ?? -1) - (a.candidateDisputeInr ?? -1));
+  else if (sort === 'deadline_asc') rows.sort(compareByDeadline);
   else if (sort === 'diff_desc') rows.sort((a, b) => (b.weightDiffG ?? -9e9) - (a.weightDiffG ?? -9e9));
   else rows.sort((a, b) => a.sourceRow - b.sourceRow);
   return rows;
@@ -4863,13 +4917,6 @@ function renderShipmentsTable() {
     if (r.isDuplicate) idTd.appendChild(el('span', 'badge b-muted', 'DUPLICATE'));
     tr.appendChild(idTd);
 
-    tr.appendChild(el('td', '', r.courier));
-    tr.appendChild(el('td', '', `${r.sku || '—'} · ${r.packagingType || '?'}`));
-    tr.appendChild(el('td', 'num', `${r.totalPackedWeightG ?? '—'}g / ${r.volumetricWeightG ?? '—'}g`));
-    tr.appendChild(el('td', 'num', r.expectedSlabG !== null ? `${r.expectedSlabG}g` : '—'));
-    tr.appendChild(el('td', 'num', r.chargedWeightG !== null ? `${r.chargedWeightG}g` : '—'));
-    tr.appendChild(el('td', 'num', formatINR(r.candidateDisputeInr, { showUnavailable: false })));
-
     const cTd = el('td');
     cTd.appendChild(classBadge(r.classification));
     tr.appendChild(cTd);
@@ -4879,8 +4926,15 @@ function renderShipmentsTable() {
     if (r.deadline.deadlineIst) dTd.appendChild(el('div', 'panel-note', r.deadline.deadlineIst));
     tr.appendChild(dTd);
 
+    tr.appendChild(el('td', 'num', formatINR(r.candidateDisputeInr, { showUnavailable: false })));
+    tr.appendChild(el('td', '', r.courier));
+    tr.appendChild(el('td', '', `${r.sku || '—'} · ${r.packagingType || '?'}`));
+    tr.appendChild(el('td', 'num', `${r.totalPackedWeightG ?? '—'}g / ${r.volumetricWeightG ?? '—'}g`));
+    tr.appendChild(el('td', 'num', r.expectedSlabG !== null ? `${r.expectedSlabG}g` : '—'));
+    tr.appendChild(el('td', 'num', r.chargedWeightG !== null ? `${r.chargedWeightG}g` : '—'));
+
     const eTd = el('td');
-    eTd.appendChild(evidenceBadge(state.evidenceMap.get(r.key)));
+    eTd.appendChild(evidenceBadge(r, state.evidenceMap.get(r.key)));
     tr.appendChild(eTd);
 
     tr.appendChild(el('td', '', r.lifecycleState));
@@ -4907,7 +4961,7 @@ function renderDisputesQueue() {
           r.classification === CLASSIFICATIONS.LOW ||
           r.classification === CLASSIFICATIONS.MANUAL)
     )
-    .sort((a, b) => (a.deadline.hoursRemaining ?? 9e9) - (b.deadline.hoursRemaining ?? 9e9));
+    .sort(compareByPriority);
   const limit = state.queueShowAll ? items.length : 200;
   const shown = items.slice(0, limit);
   document.getElementById('queue-count').textContent =
@@ -4924,7 +4978,7 @@ function renderDisputesQueue() {
     const cTd = el('td'); cTd.appendChild(classBadge(r.classification)); tr.appendChild(cTd);
     const dTd = el('td'); dTd.appendChild(deadlineBadge(r.deadline)); tr.appendChild(dTd);
     tr.appendChild(el('td', 'num', formatINR(r.candidateDisputeInr)));
-    const eTd = el('td'); eTd.appendChild(evidenceBadge(state.evidenceMap.get(r.key))); tr.appendChild(eTd);
+    const eTd = el('td'); eTd.appendChild(evidenceBadge(r, state.evidenceMap.get(r.key))); tr.appendChild(eTd);
     tr.appendChild(el('td', '', elig.allowed ? 'Eligible (draft)' : elig.reason));
     const aTd = el('td');
     const openBtn = el('button', 'btn btn-sm', 'Open');
@@ -4952,7 +5006,7 @@ function openDrawer(key) {
   const badges = el('div', 'btn-row');
   badges.appendChild(classBadge(r.classification));
   badges.appendChild(deadlineBadge(r.deadline));
-  badges.appendChild(evidenceBadge(ev));
+  badges.appendChild(evidenceBadge(r, ev));
   if (r.isFlyerEligible) badges.appendChild(el('span', 'badge b-ok', 'Flyer ≤1kg rule'));
   if (r.isRto) badges.appendChild(el('span', 'badge b-med', 'RTO'));
   if (r.isDuplicate) badges.appendChild(el('span', 'badge b-muted', 'Duplicate (excluded from totals)'));
@@ -5063,7 +5117,7 @@ function openDrawer(key) {
   const evHead = el('div', 'panel-head');
   evHead.appendChild(el('h3', '', 'Matched Evidence Files'));
   const evBadgeWrap = el('span');
-  evBadgeWrap.appendChild(evidenceBadge(ev));
+  evBadgeWrap.appendChild(evidenceBadge(r, ev));
   evHead.appendChild(evBadgeWrap);
   evPanel.appendChild(evHead);
   let draftTextarea = null;
@@ -5086,7 +5140,7 @@ function openDrawer(key) {
         else state.verifiedEvidenceKeys.delete(vk);
         state.evidenceMap = matchEvidenceFiles(state.audit.rows, state.evidenceFiles, state.verifiedEvidenceKeys);
         const updatedEv = state.evidenceMap.get(key);
-        evBadgeWrap.replaceChildren(evidenceBadge(updatedEv));
+        evBadgeWrap.replaceChildren(evidenceBadge(r, updatedEv));
         if (draftTextarea && draftTextarea.dataset.dirty !== 'true') {
           draftTextarea.value = generateDisputeDraft(r, updatedEv);
         }
@@ -5320,7 +5374,7 @@ function exportAuditSummaryCsv() {
     'Deadline Bucket': r.deadline.bucket,
     'Deadline IST': r.deadline.deadlineIst ?? '',
     'Lifecycle State': r.lifecycleState,
-    'Evidence Status': state.evidenceMap.get(r.key)?.status || 'MISSING',
+    'Evidence Status': getEvidenceStatus(r, state.evidenceMap.get(r.key)),
     Duplicate: r.isDuplicate ? 'true' : 'false',
     Reason: r.reasons.join(' | '),
   }));
@@ -5576,12 +5630,12 @@ document.getElementById('queue-show-all-btn').addEventListener('click', () => {
 });
 
 document.getElementById('reset-filters-btn').addEventListener('click', () => {
-  state.filters = { search: '', classification: 'all', deadline: 'all', courier: 'all', lifecycle: 'all', evidence: 'all', sort: 'risk_desc' };
+  state.filters = { search: '', classification: 'all', deadline: 'all', courier: 'all', lifecycle: 'all', evidence: 'all', sort: 'priority' };
   document.getElementById('f-search').value = '';
   ['f-class', 'f-deadline', 'f-courier', 'f-state', 'f-evidence'].forEach((id) => {
     document.getElementById(id).value = 'all';
   });
-  document.getElementById('f-sort').value = 'risk_desc';
+  document.getElementById('f-sort').value = 'priority';
   state.page = 1;
   renderShipmentsTable();
 });

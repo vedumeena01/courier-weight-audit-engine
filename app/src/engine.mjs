@@ -19,6 +19,7 @@ import {
 import { evaluateDeadline } from './deadlines.mjs';
 import { DEFAULT_COURIER_RULES, normalizeHolidays, resolveProviderRule, resolveServiceDivisor } from './rules.mjs';
 import { detectBillingAnomalies } from './reconcile.mjs';
+import { PRE_CLAIM_STATES } from './disputes.mjs';
 
 const EPS = 1e-6;
 
@@ -906,6 +907,15 @@ export function auditShipments({
     }
   }
 
+  // A fair charge has nothing to dispute, so it must not carry a dispute amount (the hold stays in
+  // reportedAdditionalInr). Runs after the outlier check, which can still turn a row into a finding.
+  // Rows with a claim already filed keep the amount for the tracker totals.
+  for (const row of results) {
+    if (row.classification === CLASSIFICATIONS.NONE && PRE_CLAIM_STATES.has(row.lifecycleState)) {
+      row.candidateDisputeInr = null;
+    }
+  }
+
   // Compute non-double-counted financial & operational aggregates.
   const financials = {
     reported_additional_inr: 0,
@@ -998,7 +1008,10 @@ export function auditShipments({
       financials.actual_recovered_inr += r.recoveredInr;
     }
 
-    if (r.deadline.bucket === 'EXPIRING_24H') counts.expiring24h += 1;
+    // A dispute deadline only matters when there is something to dispute.
+    if (r.classification === CLASSIFICATIONS.NONE && PRE_CLAIM_STATES.has(r.lifecycleState)) {
+      // Fair charge: not counted.
+    } else if (r.deadline.bucket === 'EXPIRING_24H') counts.expiring24h += 1;
     else if (r.deadline.bucket === 'EXPIRING_48H') counts.expiring48h += 1;
     else if (r.deadline.bucket === 'EXPIRING_5D') counts.expiring5d += 1;
     else if (r.deadline.bucket === 'EXPIRED') counts.expired += 1;

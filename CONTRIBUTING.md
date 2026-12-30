@@ -11,7 +11,7 @@ Contributions are welcome — especially **sanitized header-row-only CSV schemas
 ```bash
 # Requires Node.js >= 20 and Python >= 3.8 (only for SRV-01 server test). Zero npm install needed!
 npm run build        # Sync rules + demo data -> dist/offline-app/bundle.js
-npm test             # Run all 202 tests (core + wild + engine-v2 + red-team)
+npm test             # Run all 211 tests (core + wild + engine-v2 + red-team + fair-charge)
 npm run bench        # Run 100 -> 10,000 shipment benchmark
 npm run eval         # Run labeled synthetic ablation harness
 ```
