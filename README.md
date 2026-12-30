@@ -15,7 +15,7 @@ WeightGuard reads a courier's weight discrepancy file and works out what each pa
 
 <div align="center">
 
-<img src=".github/assets/numbers-1.svg" width="410" alt="223 automated tests pass on Windows and Linux. 0 files uploaded, it all runs in your browser."> <img src=".github/assets/numbers-2.svg" width="410" alt="0.45 seconds to audit 10,000 made-up shipments on one PC. 6 courier rule sets, kept as plain JSON.">
+<img src=".github/assets/numbers-1.svg" width="410" alt="225 automated tests pass on Windows and Linux. 0 files uploaded, it all runs in your browser."> <img src=".github/assets/numbers-2.svg" width="410" alt="0.45 seconds to audit 10,000 made-up shipments on one PC. 6 courier rule sets, kept as plain JSON.">
 
 </div>
 
@@ -97,12 +97,12 @@ These describe the design. How much it would reduce disputes has not been measur
 
 | Shipments | Time to read, audit and match evidence |
 | --: | --: |
-| 100 | 26 ms |
-| 1,000 | 68 ms |
-| 5,000 | 300 ms |
-| 10,000 | 447 ms |
+| 100 | 29 ms |
+| 1,000 | 74 ms |
+| 5,000 | 313 ms |
+| 10,000 | 545 ms |
 
-Measured on one Windows PC with Node.js 24 ([performance report](docs/reports/PERFORMANCE_REPORT.md)).
+Median of 7 runs on one Windows laptop with Node.js 24 ([performance report](docs/reports/PERFORMANCE_REPORT.md)).
 
 We also compared it with the usual spreadsheet check, L × B × H ÷ 5000, on 500 synthetic shipments:
 
@@ -117,7 +117,8 @@ The same project wrote both the test shipments and the engine, so this shows tha
 ## Tests
 
 ```sh
-npm test         # 223 tests, one of them needs Python 3.8 or newer
+npm test         # 225 tests, one of them needs Python 3.8 or newer
+npm run browsers # walk through the app in Chrome, Edge and Firefox, if installed
 npm run build    # rebuild dist/offline-app
 npm run bench    # timings
 npm run eval     # comparison with the spreadsheet formula

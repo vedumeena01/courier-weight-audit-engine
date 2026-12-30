@@ -19,7 +19,7 @@ import { matchEvidenceFiles } from '../app/src/evidence.mjs';
 import { canSubmitClaim, getEvidenceStatus } from '../app/src/disputes.mjs';
 import { getEscalationContacts } from '../app/src/escalation.mjs';
 
-export const ENGINE_VERSION = '2.0.0';
+export const ENGINE_VERSION = '2.1.0';
 
 /**
  * Derive a deterministic 7-stage audit trace for a single audited row.

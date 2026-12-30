@@ -85,7 +85,7 @@ def main():
     port = server.server_address[1]
     server.RequestHandlerClass = make_handler(here, port)
     url = f"http://127.0.0.1:{port}/index.html"
-    print(f"WeightGuard v2.0.0 running offline at {url} (Ctrl+C to stop)", flush=True)
+    print(f"WeightGuard v2.1.0 running offline at {url} (Ctrl+C to stop)", flush=True)
 
     def open_browser():
         try:

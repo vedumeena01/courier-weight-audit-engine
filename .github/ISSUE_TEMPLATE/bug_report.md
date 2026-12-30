@@ -20,6 +20,6 @@ AWB,Provider,Courier,Service,Dead Weight (g),Charged Weight (g),Length (cm),Brea
 - **Actual:**
 
 ## Environment
-- Version: (e.g., `v2.0.0`)
+- Version: (e.g., `v2.1.0`)
 - Mode: `Browser (file://)` / `Browser (launch_weightguard.bat)` / `GitHub Pages Demo` / `CLI (wg-cli.mjs)`
 - OS & Browser / Node.js version:

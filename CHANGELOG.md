@@ -2,14 +2,17 @@
 
 All notable changes to **WeightGuard (`courier-weight-audit-engine`)** are documented here.
 
-## Unreleased
+## [2.1.0] — 2026-12-30
 ### Added
 - Guided demo in 5 steps: the result, a fair charge, a wrong charge, what to do first, and the finished dispute. It works offline, and arrow keys or a slide clicker move it.
 - Each shipment explains its decision in 7 plain steps, with the full record as JSON.
 - "Try another divisor" on Rules & Privacy shows how the loaded file would change, without changing the result.
-- `tests/guided-demo.test.mjs` with 7 tests, 223 in total.
+- `tests/guided-demo.test.mjs` with 9 tests, 225 in total.
+- `npm run browsers` walks through the app in Chrome, Edge and Firefox at desktop and phone width. GitHub Actions runs it on every push.
 
 ### Fixed
+- After an update, a browser could run the old script with the new page for up to 10 minutes. The script and style addresses now change with their content.
+- Windows and Linux builds now give the same `bundle.js`.
 - Choosing a new file clears the result of the previous one, so two files are never mixed on screen.
 - A fair charge no longer shows a dispute amount or a red "Missing" proof badge. The amount held by the courier is still in the shipment details, and proof reads "Not needed".
 - Deadline counts on the dashboard and in the command line tool no longer include fair charges. In the demo data all 6 "urgent" parcels were fair.

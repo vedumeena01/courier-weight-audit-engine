@@ -1,6 +1,6 @@
 {
   "name": "courier-weight-audit-engine",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Offline-first, zero-backend Indian courier weight discrepancy audit & 7-stage deterministic reconciliation engine (WeightGuard).",
   "private": false,
   "license": "MIT",
@@ -29,6 +29,7 @@
   "scripts": {
     "build": "node app/build_offline.mjs",
     "test": "node --test tests/all.test.mjs tests/wild-cases.test.mjs engine-v2/test_engine_v2.mjs tests/redteam-regression.test.mjs tests/fair-charge.test.mjs tests/guided-demo.test.mjs",
+    "browsers": "node tests/browser-check.mjs",
     "bench": "node tests/bench.mjs",
     "eval": "node engine-v2/eval/run_eval.mjs",
     "cli": "node engine-v2/wg-cli.mjs",

@@ -39,8 +39,12 @@ jobs:
       - name: Rebuild offline bundle and verify sync
         run: npm run build
 
-      - name: Run all 223 tests
+      - name: Run all 225 tests
         run: npm test
+
+      - name: Walk through the app in real browsers
+        if: matrix.node == 24
+        run: node tests/browser-check.mjs firefox ${{ runner.os == 'Windows' && 'edge' || 'chrome' }}
 
       - name: Verify synthetic CLI audit (offline)
         run: node engine-v2/wg-cli.mjs audit sample-data/shipments_100.csv --sku sample-data/sku_master.csv --rate sample-data/rate_card.csv --as-of 2026-12-28

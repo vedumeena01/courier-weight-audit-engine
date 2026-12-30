@@ -3,6 +3,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 
 import { parseCsvTable } from '../app/src/csv.mjs';
@@ -90,4 +91,23 @@ test('GD-07 Choosing a new file drops the old result before anything is drawn', 
   const table = handler.indexOf('state.rawShipmentTable = tbl');
   const clear = handler.indexOf('state.audit = null');
   assert.ok(start > 0 && table > 0 && clear > table && handler.indexOf('renderAll()') > clear);
+});
+
+test('REL-01 The page asks for the exact script and styles it was built with', () => {
+  const html = read('dist/offline-app/index.html');
+  for (const file of ['bundle.js', 'styles.css']) {
+    const text = read(`dist/offline-app/${file}`).replace(/\r\n/g, '\n');
+    const stamp = createHash('sha256').update(text).digest('hex').slice(0, 10);
+    assert.ok(html.includes(`./${file}?v=${stamp}"`), file);
+  }
+  assert.equal(read('app/src/demo-data.mjs').includes('\\r\\n'), false);
+});
+
+test('REL-02 One version number everywhere', () => {
+  const { version } = JSON.parse(read('package.json'));
+  assert.equal(base.engineVersion, version);
+  for (const file of ['app/index.html', 'dist/offline-app/index.html', 'dist/offline-app/launch_weightguard.py']) {
+    assert.ok(read(file).includes(`v${version}`), file);
+  }
+  assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
 });

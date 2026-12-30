@@ -19,7 +19,7 @@ const AS_OF = parseIstDate('2026-12-28T12:00:00+05:30');
 test('EV2-01 Pipeline emits exact 7 stages, assumptions_missing, next_actions, and provenance', () => {
   const csv = 'AWB,Provider,Courier,Service,Packaging Type,Status,Discrepancy Date,Dead Weight (g),Charged Weight (g),Length (cm),Breadth (cm),Height (cm),Additional Charge\n000111,delhivery,Delhivery,Surface,flyer,Delivered,2026-12-20,315,1500,28,22,10,80\n';
   const res = runEnginePipeline({ table: parseCsvTable(csv), nowMs: AS_OF });
-  assert.equal(res.engineVersion, '2.0.0');
+  assert.equal(res.engineVersion, '2.1.0');
   const tr = res.tracesByKey.get('AWB:000111');
   assert.equal(tr.stages.length, 7);
   assert.ok(tr.assumptions_missing.includes('pre_dispatch_photo_missing'));
