@@ -4426,6 +4426,84 @@ function buildShipmentTrace(row, evidenceMatch = null, rulesConfig = DEFAULT_COU
   };
 }
 
+const traceGrams = (g) => `${Number(g).toLocaleString('en-IN')} g`;
+
+/**
+ * The same seven steps in plain words, for people who do not read the JSON.
+ */
+function explainTrace(row, trace) {
+  const [read, rule, weight, billing, deadline, evidence, decision] = trace.stages;
+  const fair = row.classification === 'NO DISCREPANCY' && !row.hasActiveExistingClaim;
+  const word = { OK: 'OK', FLAG: 'Problem', WARN: 'Check', HOLD: 'Check' };
+  const step = (title, status, text) => ({ title, status: word[status] || status, text });
+
+  const from =
+    row.divisorSource === 'rate_card' ? 'from the rate card'
+      : row.divisorSource === 'default_assumed' ? 'assumed, so check the contract'
+        : "from the courier's rules";
+  let weightText = 'The weights cannot be compared safely, so a person has to look.';
+  if (weight.status !== 'HOLD' && row.expectedSlabG !== null && row.chargedWeightG !== null) {
+    const diff = Math.round((row.chargedWeightG - row.expectedSlabG) * 100) / 100;
+    const compared = diff === 0 ? 'which matches' : `which is ${traceGrams(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}`;
+    weightText = `The fair slab is ${traceGrams(row.expectedSlabG)}. The courier billed ${traceGrams(row.chargedWeightG)}, ${compared}.`;
+  }
+
+  const dl = row.deadline || {};
+  let dlText = 'The deadline could not be worked out. Check the courier panel.';
+  let dlStatus = deadline.status;
+  if (fair) {
+    dlText = 'The charge is fair, so there is no deadline to meet.';
+    dlStatus = 'OK';
+  } else if (dl.bucket === 'SUBMITTED') dlText = 'A claim is already open.';
+  else if (dl.bucket === 'EXPIRED') dlText = `The time to dispute appears to have ended${dl.deadlineIst ? ` on ${dl.deadlineIst}` : ''}.`;
+  else if (dl.deadlineIst) {
+    dlText = dl.source === 'panel_explicit'
+      ? `The last date is ${dl.deadlineIst}, as printed in the file.`
+      : `The last date is about ${dl.deadlineIst}, estimated from the courier's rule. Check the panel.`;
+  }
+
+  const files = evidence.output.files.length;
+  const evText =
+    evidence.output.status === 'NOT_NEEDED' ? 'The charge is fair, so no photos are needed.'
+      : files === 0 ? 'No photos are matched yet.'
+        : evidence.output.status === 'VERIFIED_COMPLETE' ? 'Photos are matched and checked by a person.'
+          : `Photos matched by file name: ${files}. A person still has to look at them.`;
+
+  return [
+    step('Read the row', read.status,
+      row.isDuplicate ? 'This row is a repeat, so it is left out of the totals.'
+        : read.status === 'OK' ? `Row ${row.sourceRow} was read without a problem.`
+          : `Row ${row.sourceRow} was read, but some values need a check.`),
+    step('Pick the rule', rule.status,
+      `${row.courier || 'Courier'}: divisor ${row.divisor} ${from}, billed in steps of ${traceGrams(row.slabStepG)}.${row.isFlyerEligible ? ' It is a flyer of 1 kg or less, so only the scale weight counts.' : ''}`),
+    step('Work out the weight', weight.status, weightText),
+    step('Check the billing', billing.status,
+      billing.output.billingFlags.length ? billing.output.billingFlags.map((f) => f.reason).join(' ')
+        : billing.status === 'WARN' ? 'There is no rate card, so the rupee amount was not checked.'
+          : 'Nothing wrong found in zone, return or surcharge.'),
+    step('Count the days', dlStatus, dlText),
+    step('Look for proof', evidence.status, evText),
+    step('Decide', decision.status,
+      fair ? 'The charge is fair.'
+        : decision.inputs.claimEligible ? 'The charge looks wrong and can be disputed. A person sends the claim.'
+          : decision.inputs.claimGateReason),
+  ];
+}
+
+/**
+ * Copies of the rules and rate cards with one volumetric divisor everywhere, for a "what if" run.
+ * The originals are not changed.
+ */
+function withDivisor({ rulesConfig = DEFAULT_COURIER_RULES, rateCards = [], divisor }) {
+  if (!Number.isFinite(divisor) || divisor <= 0) throw new RangeError('Volumetric divisor must be a positive number.');
+  const rules = structuredClone(rulesConfig);
+  for (const p of Object.values(rules.providers)) {
+    p.volumetric_divisor = divisor;
+    p.divisor_overrides = {};
+  }
+  return { rulesConfig: rules, rateCards: rateCards.map((c) => ({ ...c, divisor })) };
+}
+
 /**
  * Run the full standalone traceable Engine v2 over a parsed table.
  */
@@ -4721,12 +4799,16 @@ function switchView(view) {
   updateTopbar();
   if (view === 'shipments') renderShipmentsTable();
   if (view === 'disputes') renderDisputesQueue();
-  if (view === 'settings') renderRulesSummary();
+  if (view === 'settings') {
+    renderRulesSummary();
+    runWhatIf();
+  }
 }
 
 /** Show only the header buttons that make sense on this screen. */
 function updateTopbar() {
   const onStartScreen = !state.audit && state.activeView === 'dashboard';
+  document.getElementById('tour-btn').classList.toggle('hidden', !state.isDemoMode);
   document.getElementById('load-demo-btn').classList.toggle('hidden', state.isDemoMode || onStartScreen);
   document.getElementById('export-summary-top-btn').classList.toggle('hidden', !state.audit);
 }
@@ -5305,7 +5387,7 @@ function openDrawer(key) {
   body.appendChild(evPanel);
 
   // Editable Dispute Draft
-  const draftPanel = el('div', 'panel');
+  const draftPanel = el('div', 'panel draft-panel');
   draftPanel.appendChild(el('h3', '', 'Editable Dispute Draft'));
   const ta = document.createElement('textarea');
   draftTextarea = ta;
@@ -5355,34 +5437,28 @@ function openDrawer(key) {
   const traceObj = buildShipmentTrace(r, ev, state.rulesConfig);
   const trPanel = el('div', 'panel');
   const trHead = el('div', 'panel-head');
-  trHead.appendChild(el('h3', '', `Engine v${traceObj.engine_version} — 7-Stage Execution Trace`));
-  trHead.appendChild(el('span', 'badge b-muted', `${traceObj.assumptions_missing.length} assumption(s) missing`));
+  trHead.appendChild(el('h3', '', 'How this was decided, in 7 steps'));
   trPanel.appendChild(trHead);
-  const trWrap = el('div', 'table-wrap');
-  const trTbl = document.createElement('table');
-  const trTh = document.createElement('thead');
-  const trHr = el('tr');
-  ['Stage', 'Status', 'What Happened'].forEach((h) => trHr.appendChild(el('th', '', h)));
-  trTh.appendChild(trHr);
-  trTbl.appendChild(trTh);
-  const trTb = document.createElement('tbody');
-  traceObj.stages.forEach((st) => {
-    const tr = el('tr');
-    tr.appendChild(el('td', 'mono', st.stage));
-    const badgeCls = st.status === 'OK' ? 'badge b-ok' : st.status === 'FLAG' ? 'badge b-high' : 'badge b-med';
-    const sTd = el('td');
-    sTd.appendChild(el('span', badgeCls, st.status));
-    tr.appendChild(sTd);
-    tr.appendChild(el('td', '', st.note || st.rule_applied || ''));
-    trTb.appendChild(tr);
-  });
-  trTbl.appendChild(trTb);
-  trWrap.appendChild(trTbl);
-  trPanel.appendChild(trWrap);
-  if (traceObj.next_actions.length) {
-    const na = el('p', 'panel-note mt-sm', `Next actions: ${traceObj.next_actions.map((a) => `[${a.priority}] ${a.code}`).join(' · ')}`);
-    trPanel.appendChild(na);
+  const steps = el('ol', 'steps');
+  for (const s of explainTrace(r, traceObj)) {
+    const li = el('li');
+    const words = el('div');
+    words.appendChild(el('strong', '', s.title));
+    words.appendChild(el('span', '', s.text));
+    li.appendChild(words);
+    li.appendChild(el('span', s.status === 'OK' ? 'badge b-ok' : s.status === 'Problem' ? 'badge b-high' : 'badge b-manual', s.status));
+    steps.appendChild(li);
   }
+  trPanel.appendChild(steps);
+  const jsonText = JSON.stringify(traceObj, null, 2);
+  const jsonBox = el('details', 'more');
+  jsonBox.appendChild(el('summary', '', 'Full record as JSON'));
+  jsonBox.appendChild(el('pre', 'json', jsonText));
+  const jsonBtn = el('button', 'btn btn-sm mt-sm', 'Download JSON');
+  jsonBtn.type = 'button';
+  jsonBtn.addEventListener('click', () => downloadFile(jsonText, `trace_${r.primaryId.replace(/[^A-Za-z0-9_-]/g, '_')}.json`, 'application/json;charset=utf-8'));
+  jsonBox.appendChild(jsonBtn);
+  trPanel.appendChild(jsonBox);
   body.appendChild(trPanel);
 
   document.body.classList.add('drawer-open');
@@ -5470,7 +5546,166 @@ function renderRulesSummary() {
   wrap.appendChild(tbl);
 }
 
+/** Audit the loaded file again with another divisor. The real result stays as it is. */
+function runWhatIf() {
+  const out = document.getElementById('whatif-result');
+  out.replaceChildren();
+  if (!state.audit) {
+    out.appendChild(el('p', 'panel-note', 'Load the demo or your own file first.'));
+    return;
+  }
+  const divisor = Number(document.getElementById('whatif-divisor').value);
+  if (!Number.isFinite(divisor) || divisor <= 0) {
+    out.appendChild(el('p', 'panel-note', 'Enter a divisor above 0.'));
+    return;
+  }
+  const trial = auditShipments({
+    table: state.rawShipmentTable,
+    mapping: state.mapping,
+    skuIndex: state.skuIndex,
+    ...withDivisor({ rulesConfig: state.rulesConfig, rateCards: state.rateCards, divisor }),
+    trackerOverrides: state.trackerOverrides,
+    defaultProvider: document.getElementById('default-provider').value,
+    defaultWeightUnit: document.getElementById('default-unit').value,
+    nowMs: getAsOfMs(),
+    holidays: state.holidays,
+    excludeSaturdays: state.excludeSaturdays,
+  });
+  const total = trial.counts.total - trial.counts.duplicates;
+  const pair = el('div', 'whatif-pair');
+  for (const [label, fair] of [
+    ['With your rules now', state.audit.counts.noDiscrepancy],
+    [`With divisor ${divisor}`, trial.counts.noDiscrepancy],
+  ]) {
+    const box = el('div');
+    box.appendChild(el('span', '', label));
+    box.appendChild(el('strong', '', `${fair} of ${total} fair`));
+    pair.appendChild(box);
+  }
+  out.appendChild(pair);
+
+  const before = new Map(state.audit.rows.map((r) => [r.key, r]));
+  const changed = trial.rows.filter((r) => !r.isDuplicate && before.get(r.key)?.classification !== r.classification);
+  if (!changed.length) {
+    out.appendChild(el('p', 'panel-note', 'No shipment gets a different result.'));
+    return;
+  }
+  out.appendChild(el('p', '', `${plural(changed.length, 'shipment gets', 'shipments get')} a different result.${changed.length > 5 ? ' The first 5:' : ''}`));
+  const list = el('ul', 'whatif-list');
+  for (const r of changed.slice(0, 5)) {
+    const old = before.get(r.key);
+    const li = el('li');
+    li.appendChild(el('strong', 'mono', r.primaryId));
+    li.appendChild(el('span', '', `Fair slab ${grams(old.expectedSlabG)} → ${grams(r.expectedSlabG)}, billed ${grams(r.chargedWeightG)}`));
+    li.appendChild(classBadge(r.classification));
+    list.appendChild(li);
+  }
+  out.appendChild(list);
+}
+
+const TOUR_FAIR_AWB = '000900000001';
+const TOUR_WRONG_AWB = '000900000006';
+const tour = { step: -1, target: null };
+const tourRow = (awb) => state.audit.rows.find((r) => r.awb === awb && !r.isDuplicate);
+
+const TOUR_STEPS = [
+  {
+    title: 'The result',
+    text: () => {
+      const { counts } = state.audit;
+      const total = counts.total - counts.duplicates;
+      const wrong = counts.high + counts.medium;
+      return `${counts.noDiscrepancy} of ${total} charges are fair. ${wrong} look wrong, and ${total - counts.noDiscrepancy - wrong} need a check by hand.`;
+    },
+    show: () => switchView('dashboard'),
+    target: '.result',
+  },
+  {
+    title: 'A fair charge, explained',
+    text: () => {
+      const r = tourRow(TOUR_FAIR_AWB);
+      return `The parcel weighs ${grams(r.totalPackedWeightG)}, but its size counts as ${grams(r.volumetricWeightG)}. The next slab is ${grams(r.expectedSlabG)}, so the courier is right.`;
+    },
+    show: () => { switchView('shipments'); openDrawer(tourRow(TOUR_FAIR_AWB).key); },
+    target: '.weigh',
+  },
+  {
+    title: 'A charge that looks wrong',
+    text: () => {
+      const r = tourRow(TOUR_WRONG_AWB);
+      return `The fair slab is ${grams(r.expectedSlabG)}. The courier billed ${grams(r.chargedWeightG)}, so ${formatINR(r.candidateDisputeInr)} can be disputed.`;
+    },
+    show: () => { switchView('shipments'); openDrawer(tourRow(TOUR_WRONG_AWB).key); },
+    target: '.weigh',
+  },
+  {
+    title: 'What to do first',
+    text: () => `The nearest deadline is on top. ${plural(state.audit.counts.expiring24h + state.audit.counts.expiring48h, 'dispute closes', 'disputes close')} within 48 hours.`,
+    show: () => switchView('disputes'),
+    target: '#queue-table',
+  },
+  {
+    title: 'A dispute, ready to check',
+    text: () => 'The letter uses the same facts. A person adds photos, reads it and sends it. WeightGuard never sends anything.',
+    show: () => { switchView('disputes'); openDrawer(tourRow(TOUR_WRONG_AWB).key); },
+    target: '.draft-panel',
+  },
+];
+
+function startTour() {
+  loadDemoData();
+  showTourStep(0);
+}
+
+function endTour() {
+  if (tour.step < 0) return;
+  tour.step = -1;
+  tour.target?.classList.remove('tour-focus');
+  tour.target = null;
+  document.body.classList.remove('touring');
+  document.getElementById('tour-bar').classList.add('hidden');
+  document.getElementById('drawer-backdrop').setAttribute('aria-modal', 'true');
+  closeDrawer();
+}
+
+function showTourStep(i) {
+  if (i >= TOUR_STEPS.length) {
+    endTour();
+    switchView('dashboard');
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (i < 0) return;
+  const step = TOUR_STEPS[i];
+  tour.step = i;
+  tour.target?.classList.remove('tour-focus');
+  closeDrawer();
+  document.body.classList.add('touring');
+  // The tour buttons sit outside the details panel, so it is not modal while the tour runs.
+  document.getElementById('drawer-backdrop').setAttribute('aria-modal', 'false');
+  step.show();
+  document.getElementById('tour-count').textContent = `Step ${i + 1} of ${TOUR_STEPS.length}`;
+  document.getElementById('tour-title').textContent = step.title;
+  document.getElementById('tour-text').textContent = step.text();
+  document.getElementById('tour-back').disabled = i === 0;
+  document.getElementById('tour-next').textContent = i === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+  document.getElementById('tour-bar').classList.remove('hidden');
+  tour.target = document.querySelector(step.target);
+  tour.target?.classList.add('tour-focus');
+  // Keep the top of the page in view. Scroll the details panel only when the tour bar would cover the target.
+  window.scrollTo(0, 0);
+  const drawer = document.querySelector('.drawer');
+  drawer.scrollTop = 0;
+  if (tour.target && drawer.contains(tour.target)) {
+    const limit = document.getElementById('tour-bar').getBoundingClientRect().top - 16;
+    const box = tour.target.getBoundingClientRect();
+    if (box.bottom > limit) drawer.scrollTop = Math.min(box.bottom - limit, box.top - 16);
+  }
+  document.getElementById('tour-next').focus({ preventScroll: true });
+}
+
 function renderAll() {
+  if (!state.isDemoMode) endTour();
   document.getElementById('watermark-bar').classList.toggle('hidden', !state.isDemoMode);
   document.getElementById('export-summary-top-btn').disabled = !state.audit;
   updateTopbar();
@@ -5495,7 +5730,10 @@ function renderAll() {
   renderMapperAndPreview();
   if (state.activeView === 'shipments') renderShipmentsTable();
   if (state.activeView === 'disputes') renderDisputesQueue();
-  if (state.activeView === 'settings') renderRulesSummary();
+  if (state.activeView === 'settings') {
+    renderRulesSummary();
+    runWhatIf();
+  }
 }
 
 function exportAuditSummaryCsv() {
@@ -5667,6 +5905,35 @@ document.getElementById('drawer-close-btn').addEventListener('click', closeDrawe
 document.getElementById('drawer-backdrop').addEventListener('click', (e) => {
   if (e.target.id === 'drawer-backdrop') closeDrawer();
 });
+document.getElementById('tour-btn').addEventListener('click', startTour);
+document.getElementById('empty-tour-btn').addEventListener('click', startTour);
+document.getElementById('tour-next').addEventListener('click', () => showTourStep(tour.step + 1));
+document.getElementById('tour-back').addEventListener('click', () => showTourStep(tour.step - 1));
+document.getElementById('tour-end').addEventListener('click', endTour);
+document.getElementById('whatif-divisor').addEventListener('change', runWhatIf);
+document.querySelectorAll('[data-divisor]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.getElementById('whatif-divisor').value = btn.dataset.divisor;
+    runWhatIf();
+  });
+});
+document.addEventListener('keydown', (e) => {
+  if (tour.step < 0) return;
+  if (e.key === 'Escape') {
+    e.stopImmediatePropagation();
+    endTour();
+    return;
+  }
+  // Arrow keys and slide clickers move the tour, except while someone is typing.
+  if (e.target.closest?.('input, textarea, select')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+    e.preventDefault();
+    showTourStep(tour.step + 1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+    e.preventDefault();
+    showTourStep(tour.step - 1);
+  }
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !document.getElementById('drawer-backdrop').classList.contains('hidden')) closeDrawer();
 });
@@ -5690,6 +5957,10 @@ document.getElementById('file-shipments').addEventListener('change', async (e) =
     state.isDemoMode = false;
     state.rawShipmentTable = tbl;
     state.mapping = autoMapHeaders(tbl.headers);
+    // The old result belongs to the old file. The new one appears when the audit is run.
+    state.audit = null;
+    state.evidenceMap = new Map();
+    closeDrawer();
     const preset = guessCsvPreset(tbl.headers);
     document.getElementById('default-provider').value = preset === 'shiprocket' || preset === 'delhivery' ? preset : 'generic';
     const warns = [];
@@ -5706,7 +5977,7 @@ document.getElementById('file-shipments').addEventListener('change', async (e) =
       warns.forEach((w) => a.appendChild(el('div', '', w)));
       box.appendChild(a);
     }
-    renderMapperAndPreview();
+    renderAll();
   } catch (err) {
     showAlert('err', 'Import failed', err.message);
   }

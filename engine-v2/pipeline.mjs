@@ -199,6 +199,84 @@ export function buildShipmentTrace(row, evidenceMatch = null, rulesConfig = DEFA
   };
 }
 
+const traceGrams = (g) => `${Number(g).toLocaleString('en-IN')} g`;
+
+/**
+ * The same seven steps in plain words, for people who do not read the JSON.
+ */
+export function explainTrace(row, trace) {
+  const [read, rule, weight, billing, deadline, evidence, decision] = trace.stages;
+  const fair = row.classification === 'NO DISCREPANCY' && !row.hasActiveExistingClaim;
+  const word = { OK: 'OK', FLAG: 'Problem', WARN: 'Check', HOLD: 'Check' };
+  const step = (title, status, text) => ({ title, status: word[status] || status, text });
+
+  const from =
+    row.divisorSource === 'rate_card' ? 'from the rate card'
+      : row.divisorSource === 'default_assumed' ? 'assumed, so check the contract'
+        : "from the courier's rules";
+  let weightText = 'The weights cannot be compared safely, so a person has to look.';
+  if (weight.status !== 'HOLD' && row.expectedSlabG !== null && row.chargedWeightG !== null) {
+    const diff = Math.round((row.chargedWeightG - row.expectedSlabG) * 100) / 100;
+    const compared = diff === 0 ? 'which matches' : `which is ${traceGrams(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}`;
+    weightText = `The fair slab is ${traceGrams(row.expectedSlabG)}. The courier billed ${traceGrams(row.chargedWeightG)}, ${compared}.`;
+  }
+
+  const dl = row.deadline || {};
+  let dlText = 'The deadline could not be worked out. Check the courier panel.';
+  let dlStatus = deadline.status;
+  if (fair) {
+    dlText = 'The charge is fair, so there is no deadline to meet.';
+    dlStatus = 'OK';
+  } else if (dl.bucket === 'SUBMITTED') dlText = 'A claim is already open.';
+  else if (dl.bucket === 'EXPIRED') dlText = `The time to dispute appears to have ended${dl.deadlineIst ? ` on ${dl.deadlineIst}` : ''}.`;
+  else if (dl.deadlineIst) {
+    dlText = dl.source === 'panel_explicit'
+      ? `The last date is ${dl.deadlineIst}, as printed in the file.`
+      : `The last date is about ${dl.deadlineIst}, estimated from the courier's rule. Check the panel.`;
+  }
+
+  const files = evidence.output.files.length;
+  const evText =
+    evidence.output.status === 'NOT_NEEDED' ? 'The charge is fair, so no photos are needed.'
+      : files === 0 ? 'No photos are matched yet.'
+        : evidence.output.status === 'VERIFIED_COMPLETE' ? 'Photos are matched and checked by a person.'
+          : `Photos matched by file name: ${files}. A person still has to look at them.`;
+
+  return [
+    step('Read the row', read.status,
+      row.isDuplicate ? 'This row is a repeat, so it is left out of the totals.'
+        : read.status === 'OK' ? `Row ${row.sourceRow} was read without a problem.`
+          : `Row ${row.sourceRow} was read, but some values need a check.`),
+    step('Pick the rule', rule.status,
+      `${row.courier || 'Courier'}: divisor ${row.divisor} ${from}, billed in steps of ${traceGrams(row.slabStepG)}.${row.isFlyerEligible ? ' It is a flyer of 1 kg or less, so only the scale weight counts.' : ''}`),
+    step('Work out the weight', weight.status, weightText),
+    step('Check the billing', billing.status,
+      billing.output.billingFlags.length ? billing.output.billingFlags.map((f) => f.reason).join(' ')
+        : billing.status === 'WARN' ? 'There is no rate card, so the rupee amount was not checked.'
+          : 'Nothing wrong found in zone, return or surcharge.'),
+    step('Count the days', dlStatus, dlText),
+    step('Look for proof', evidence.status, evText),
+    step('Decide', decision.status,
+      fair ? 'The charge is fair.'
+        : decision.inputs.claimEligible ? 'The charge looks wrong and can be disputed. A person sends the claim.'
+          : decision.inputs.claimGateReason),
+  ];
+}
+
+/**
+ * Copies of the rules and rate cards with one volumetric divisor everywhere, for a "what if" run.
+ * The originals are not changed.
+ */
+export function withDivisor({ rulesConfig = DEFAULT_COURIER_RULES, rateCards = [], divisor }) {
+  if (!Number.isFinite(divisor) || divisor <= 0) throw new RangeError('Volumetric divisor must be a positive number.');
+  const rules = structuredClone(rulesConfig);
+  for (const p of Object.values(rules.providers)) {
+    p.volumetric_divisor = divisor;
+    p.divisor_overrides = {};
+  }
+  return { rulesConfig: rules, rateCards: rateCards.map((c) => ({ ...c, divisor })) };
+}
+
 /**
  * Run the full standalone traceable Engine v2 over a parsed table.
  */

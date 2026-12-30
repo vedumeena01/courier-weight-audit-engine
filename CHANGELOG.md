@@ -3,13 +3,20 @@
 All notable changes to **WeightGuard (`courier-weight-audit-engine`)** are documented here.
 
 ## Unreleased
+### Added
+- Guided demo in 5 steps: the result, a fair charge, a wrong charge, what to do first, and the finished dispute. It works offline, and arrow keys or a slide clicker move it.
+- Each shipment explains its decision in 7 plain steps, with the full record as JSON.
+- "Try another divisor" on Rules & Privacy shows how the loaded file would change, without changing the result.
+- `tests/guided-demo.test.mjs` with 7 tests, 223 in total.
+
 ### Fixed
+- Choosing a new file clears the result of the previous one, so two files are never mixed on screen.
 - A fair charge no longer shows a dispute amount or a red "Missing" proof badge. The amount held by the courier is still in the shipment details, and proof reads "Not needed".
 - Deadline counts on the dashboard and in the command line tool no longer include fair charges. In the demo data all 6 "urgent" parcels were fair.
 - Shipments and the dispute queue now start with claims that can be filed today, most urgent first. Closed windows no longer come before open ones.
 - Result, deadline and amount come right after the AWB, so they stay visible on small screens.
 - The monitoring advice asks the courier to re-measure parcels. It no longer suggests moving to another courier.
-- Added `tests/fair-charge.test.mjs` with 14 tests, 216 in total.
+- Added `tests/fair-charge.test.mjs` with 14 tests.
 
 ### Changed
 - New look for the app: a start screen, one result with the three most urgent disputes, and a shipment view that compares scale weight, size weight, fair slab and billed weight. Other figures are under "More numbers".

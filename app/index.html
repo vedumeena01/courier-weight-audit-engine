@@ -64,6 +64,7 @@
             <div id="page-sub" class="topbar-sub">No file loaded yet</div>
           </div>
           <div class="topbar-actions">
+            <button id="tour-btn" type="button" class="btn btn-primary hidden">Guided demo</button>
             <button id="load-demo-btn" type="button" class="btn btn-teal">Load Demo Data</button>
             <button id="export-summary-top-btn" type="button" class="btn" disabled>Export Summary CSV</button>
           </div>
@@ -80,6 +81,7 @@
                 <p>WeightGuard checks every parcel in a courier weight file and explains the result. Nothing leaves this computer.</p>
                 <div class="btn-row">
                   <button id="empty-demo-btn" type="button" class="btn btn-primary btn-lg">See the demo</button>
+                  <button id="empty-tour-btn" type="button" class="btn btn-lg">Guided demo in 5 steps</button>
                   <button id="empty-import-btn" type="button" class="btn btn-lg">Use my own file</button>
                 </div>
                 <p class="panel-note">The demo uses 100 made-up shipments.</p>
@@ -506,6 +508,22 @@
           <section id="view-settings" class="hidden" role="tabpanel" aria-label="Rules and privacy settings">
             <div class="panel">
               <div class="panel-head">
+                <h2>Try another divisor</h2>
+                <span class="panel-note">A trial only. Your result does not change.</span>
+              </div>
+              <p>Couriers divide a box's volume by a number to get its size weight. See how the loaded file changes with a different one.</p>
+              <div class="btn-row">
+                <label for="whatif-divisor">Divisor</label>
+                <input id="whatif-divisor" class="whatif-input" type="number" min="1" value="6000" />
+                <button type="button" class="btn btn-sm" data-divisor="4000">4000</button>
+                <button type="button" class="btn btn-sm" data-divisor="5000">5000</button>
+                <button type="button" class="btn btn-sm" data-divisor="6000">6000</button>
+              </div>
+              <div id="whatif-result" class="mt-md" aria-live="polite"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
                 <h2>IST Deadline &amp; Holiday Configuration</h2>
                 <button id="apply-settings-btn" type="button" class="btn btn-primary btn-sm">Apply &amp; Re-Audit</button>
               </div>
@@ -553,6 +571,20 @@
         </main>
       </div>
     </div>
+
+    <!-- Guided demo -->
+    <section id="tour-bar" class="tour-bar hidden" aria-label="Guided demo">
+      <div aria-live="polite">
+        <span id="tour-count" class="tour-count"></span>
+        <strong id="tour-title"></strong>
+        <p id="tour-text"></p>
+      </div>
+      <div class="tour-actions">
+        <button id="tour-end" type="button" class="btn">End</button>
+        <button id="tour-back" type="button" class="btn">Back</button>
+        <button id="tour-next" type="button" class="btn btn-primary">Next</button>
+      </div>
+    </section>
 
     <!-- Shipment Detail Drawer -->
     <div id="drawer-backdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
