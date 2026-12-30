@@ -15,7 +15,7 @@ WeightGuard reads a courier's weight discrepancy file and works out what each pa
 
 <div align="center">
 
-<img src=".github/assets/numbers-1.svg" width="410" alt="211 automated tests pass on Windows and Linux. 0 files uploaded, it all runs in your browser."> <img src=".github/assets/numbers-2.svg" width="410" alt="0.45 seconds to audit 10,000 made-up shipments on one PC. 6 courier rule sets, kept as plain JSON.">
+<img src=".github/assets/numbers-1.svg" width="410" alt="216 automated tests pass on Windows and Linux. 0 files uploaded, it all runs in your browser."> <img src=".github/assets/numbers-2.svg" width="410" alt="0.45 seconds to audit 10,000 made-up shipments on one PC. 6 courier rule sets, kept as plain JSON.">
 
 </div>
 
@@ -42,15 +42,15 @@ No language model takes part in the arithmetic. The rules are plain data in [`co
 
 ## Screenshots
 
-<img src="docs/assets/dashboard_overview.png" width="100%" alt="Dashboard with money totals, deadline urgency and findings by class, on synthetic data">
+<img src="docs/assets/dashboard_overview.png" width="100%" alt="Result screen: 66 of 99 charges are fair, 30 look wrong, and the three most urgent disputes, on synthetic data">
 
 <details>
 <summary><b>One shipment, and the check before dispatch</b></summary>
 <br>
 
-**Why a shipment was flagged**
+**A fair charge, explained**
 
-<img src="docs/assets/shipment_detail_drawer.png" width="100%" alt="Shipment details with weights, reasons and policy warnings">
+<img src="docs/assets/shipment_detail_drawer.png" width="100%" alt="One shipment: scale weight, size weight, fair slab and billed weight side by side, with the reason">
 
 **Calculator that warns when a parcel sits just over a billing slab**
 
@@ -60,7 +60,7 @@ No language model takes part in the arithmetic. The rules are plain data in [`co
 
 ## Quick start
 
-The fastest way is the [live demo](https://vedumeena01.github.io/courier-weight-audit-engine/demo/): press **Load Demo Data (100)**.
+The fastest way is the [live demo](https://vedumeena01.github.io/courier-weight-audit-engine/demo/): press **See the demo**.
 
 To run it from source you need Node.js 20 or newer. There is nothing to install.
 
@@ -117,7 +117,7 @@ The same project wrote both the test shipments and the engine, so this shows tha
 ## Tests
 
 ```sh
-npm test         # 211 tests, one of them needs Python 3.8 or newer
+npm test         # 216 tests, one of them needs Python 3.8 or newer
 npm run build    # rebuild dist/offline-app
 npm run bench    # timings
 npm run eval     # comparison with the spreadsheet formula

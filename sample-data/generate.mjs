@@ -697,6 +697,14 @@ function generateDataset(count, seed) {
     });
   }
 
+  // Two wrong charges in the demo file carry a deadline printed by the courier panel, so the demo has urgent cases.
+  if (count === 100) {
+    const printedDeadlines = { '000900000006': '2026-12-28', '001000000096': '2026-12-29' };
+    for (const row of rows) {
+      if (printedDeadlines[row.AWB]) row['Panel Deadline'] = printedDeadlines[row.AWB];
+    }
+  }
+
   return rows.slice(0, count);
 }
 

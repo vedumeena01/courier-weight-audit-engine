@@ -60,13 +60,12 @@
       <div class="main">
         <header class="topbar">
           <div>
-            <h1 id="page-title">Weight Audit Overview</h1>
-            <div id="page-sub" class="topbar-sub">No data loaded · Import a CSV/XLSX or open demonstration data</div>
+            <h1 id="page-title">Courier Weight Check</h1>
+            <div id="page-sub" class="topbar-sub">No file loaded yet</div>
           </div>
           <div class="topbar-actions">
-            <button id="load-demo-btn" type="button" class="btn btn-teal">Load Demo Data (100)</button>
+            <button id="load-demo-btn" type="button" class="btn btn-teal">Load Demo Data</button>
             <button id="export-summary-top-btn" type="button" class="btn" disabled>Export Summary CSV</button>
-            <button id="clear-all-btn" type="button" class="btn btn-danger">Delete All Local Data</button>
           </div>
         </header>
 
@@ -75,16 +74,37 @@
 
           <!-- VIEW: DASHBOARD -->
           <section id="view-dashboard" role="tabpanel" aria-label="Dashboard overview">
-            <div id="dash-empty" class="empty-box">
-              <strong>Start a local courier weight audit</strong>
-              <p>Import a Shiprocket, Delhivery, or generic courier CSV/XLSX — or load the clearly watermarked 100-shipment demonstration dataset to explore all features immediately.</p>
-              <div class="btn-row center-row">
-                <button id="empty-import-btn" type="button" class="btn btn-primary">Import Shipment CSV</button>
-                <button id="empty-demo-btn" type="button" class="btn btn-teal">Load Synthetic Demo (100)</button>
+            <div id="dash-empty" class="start">
+              <div>
+                <h2>See which courier weight charges are fair, and which are not.</h2>
+                <p>WeightGuard checks every parcel in a courier weight file and explains the result. Nothing leaves this computer.</p>
+                <div class="btn-row">
+                  <button id="empty-demo-btn" type="button" class="btn btn-primary btn-lg">See the demo</button>
+                  <button id="empty-import-btn" type="button" class="btn btn-lg">Use my own file</button>
+                </div>
+                <p class="panel-note">The demo uses 100 made-up shipments.</p>
               </div>
+              <svg class="parcel" viewBox="0 0 120 120" aria-hidden="true"><path d="M8 38L60 16L112 38L60 62Z" fill="#E7B777"/><path d="M8 38V84L60 110V62Z" fill="#C98F4B"/><path d="M112 38V84L60 110V62Z" fill="#B27A3A"/><path d="M34 27L86 50V66L77 70V54L25 31Z" fill="#F3D3A4"/></svg>
             </div>
 
             <div id="dash-content" class="hidden">
+              <div class="panel result">
+                <h2 id="result-title"></h2>
+                <div id="result-bar"></div>
+                <div id="result-legend" class="result-legend"></div>
+                <div id="result-next" class="result-next"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Act on these first</h2>
+                  <button id="see-disputes-btn" type="button" class="btn btn-sm">See all disputes</button>
+                </div>
+                <div id="first-list" class="first-list"></div>
+              </div>
+
+              <details class="more">
+              <summary>More numbers</summary>
               <div id="kpi-grid" class="kpi-grid"></div>
 
               <div class="panel">
@@ -163,6 +183,7 @@
                 </div>
                 <div id="rec-list" class="rec-list"></div>
               </div>
+              </details>
             </div>
           </section>
 
@@ -332,6 +353,33 @@
           <section id="view-disputes" class="hidden" role="tabpanel" aria-label="Disputes and export">
             <div class="panel">
               <div class="panel-head">
+                <h2>Disputes, most urgent first</h2>
+                <div class="btn-row">
+                  <span id="queue-count" class="panel-note">0 items</span>
+                  <button id="queue-show-all-btn" type="button" class="btn btn-sm hidden">Show All</button>
+                </div>
+              </div>
+              <div class="table-wrap" tabindex="0">
+                <table id="queue-table">
+                  <thead>
+                    <tr>
+                      <th>AWB</th>
+                      <th>Deadline</th>
+                      <th class="num">₹ Impact</th>
+                      <th>Courier</th>
+                      <th>Classification</th>
+                      <th>Evidence</th>
+                      <th>Claim Eligibility</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
                 <h2>Bulk Claim Export &amp; Official Template</h2>
                 <span class="panel-note">Never auto-submits to courier portals</span>
               </div>
@@ -363,6 +411,8 @@
               <div id="bulk-export-msg" class="mt-md"></div>
             </div>
 
+            <details class="more">
+            <summary>Tracker backup and COD check</summary>
             <div class="panel">
               <div class="panel-head">
                 <h2>Local Claim Tracker Backup (Explicit Only)</h2>
@@ -398,33 +448,7 @@
               </div>
               <div id="cod-result" class="mt-md"></div>
             </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <h2>Action Queue (Discrepancies, Manual &amp; Outliers)</h2>
-                <div class="btn-row">
-                  <span id="queue-count" class="panel-note">0 items</span>
-                  <button id="queue-show-all-btn" type="button" class="btn btn-sm hidden">Show All</button>
-                </div>
-              </div>
-              <div class="table-wrap" tabindex="0">
-                <table id="queue-table">
-                  <thead>
-                    <tr>
-                      <th>AWB</th>
-                      <th>Courier</th>
-                      <th>Classification</th>
-                      <th>Deadline</th>
-                      <th class="num">₹ Impact</th>
-                      <th>Evidence</th>
-                      <th>Claim Eligibility</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody></tbody>
-                </table>
-              </div>
-            </div>
+            </details>
           </section>
 
           <!-- VIEW: PRE-SHIP CALCULATOR -->
@@ -515,6 +539,7 @@
             <div class="panel">
               <div class="panel-head">
                 <h2>Data Privacy &amp; Honest Limitations</h2>
+                <button id="clear-all-btn" type="button" class="btn btn-danger btn-sm">Delete All Local Data</button>
               </div>
               <ul>
                 <li>All CSV parsing, XLSX reading, evidence matching, calculations, and exports run strictly in your local browser memory.</li>

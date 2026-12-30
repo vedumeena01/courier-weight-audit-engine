@@ -8,9 +8,14 @@ All notable changes to **WeightGuard (`courier-weight-audit-engine`)** are docum
 - Deadline counts on the dashboard and in the command line tool no longer include fair charges. In the demo data all 6 "urgent" parcels were fair.
 - Shipments and the dispute queue now start with claims that can be filed today, most urgent first. Closed windows no longer come before open ones.
 - Result, deadline and amount come right after the AWB, so they stay visible on small screens.
-- Added `tests/fair-charge.test.mjs` with 9 tests, 211 in total.
+- The monitoring advice asks the courier to re-measure parcels. It no longer suggests moving to another courier.
+- Added `tests/fair-charge.test.mjs` with 14 tests, 216 in total.
 
 ### Changed
+- New look for the app: a start screen, one result with the three most urgent disputes, and a shipment view that compares scale weight, size weight, fair slab and billed weight. Other figures are under "More numbers".
+- Disputes come before the export tools. "Delete All Local Data" moved to Rules & Privacy.
+- A fair charge has no dispute letter unless a claim is already open.
+- Two wrong charges in the demo data now have a deadline printed in the file, so the demo has urgent cases.
 - The product page now speaks to couriers as well as sellers, and describes a pilot in place of seller prices.
 - New README graphics, a `docs/README.md` index, and a working contact link on the product page.
 - Moved `reports/` and `research/` into `docs/`, and the engine plan to `docs/ENGINE_PLAN.md`.

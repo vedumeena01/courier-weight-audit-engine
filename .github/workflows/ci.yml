@@ -39,7 +39,7 @@ jobs:
       - name: Rebuild offline bundle and verify sync
         run: npm run build
 
-      - name: Run all 211 tests
+      - name: Run all 216 tests
         run: npm test
 
       - name: Verify synthetic CLI audit (offline)

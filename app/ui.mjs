@@ -122,6 +122,72 @@ function downloadFile(content, filename, mime = 'text/csv;charset=utf-8') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Box drawing used beside the weights of one shipment. */
+function parcelSvg() {
+  const svg = svgEl('svg', { viewBox: '0 0 120 120', class: 'parcel', 'aria-hidden': 'true' });
+  for (const [d, fill] of [
+    ['M8 38L60 16L112 38L60 62Z', '#E7B777'],
+    ['M8 38V84L60 110V62Z', '#C98F4B'],
+    ['M112 38V84L60 110V62Z', '#B27A3A'],
+    ['M34 27L86 50V66L77 70V54L25 31Z', '#F3D3A4'],
+  ]) svg.appendChild(svgEl('path', { d, fill }));
+  return svg;
+}
+
+const grams = (g) => (Number.isFinite(g) ? `${g.toLocaleString('en-IN')} g` : 'Not given');
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** One plain sentence that says what to do with a shipment. */
+function verdictFor(r) {
+  if (r.isDuplicate) return { cls: 'v-check', title: 'Repeated row.', text: 'It is left out of every total.' };
+  if (r.classification === CLASSIFICATIONS.NONE) {
+    return { cls: 'v-fair', title: 'The charge is fair.', text: 'There is nothing to dispute.' };
+  }
+  const elig = canSubmitClaim(r);
+  if (elig.allowed) {
+    const by = r.deadline.deadlineIst ? ` Send it by ${r.deadline.deadlineIst}.` : ' Check the deadline in the courier panel.';
+    return { cls: 'v-wrong', title: `This charge looks wrong. ${formatINR(r.candidateDisputeInr)} can be disputed.`, text: by.trim() };
+  }
+  if (r.classification === CLASSIFICATIONS.HIGH || r.classification === CLASSIFICATIONS.MEDIUM) {
+    return { cls: 'v-check', title: 'This charge looks wrong, but a claim cannot be sent now.', text: elig.reason };
+  }
+  if (r.classification === CLASSIFICATIONS.INSUFFICIENT) {
+    return { cls: 'v-check', title: 'There is not enough data to decide.', text: 'Add the missing weight or charge and check again.' };
+  }
+  return { cls: 'v-check', title: 'Check this one by hand.', text: 'The reason is below.' };
+}
+
+/** Four bars on one scale: scale weight, size weight, fair slab, billed weight. */
+function weighPanel(r) {
+  const wrap = el('div', 'weigh');
+  wrap.appendChild(parcelSvg());
+  const bars = el('div', 'weigh-bars');
+  const items = [
+    ['On the scale', r.totalPackedWeightG, '#64748b'],
+    ['By size', r.volumetricWeightG, '#0284c7'],
+    ['Fair slab', r.expectedSlabG, '#0d9488'],
+    ['Courier billed', r.chargedWeightG, '#d98a06'],
+  ];
+  const max = Math.max(1, ...items.map(([, v]) => (Number.isFinite(v) ? v : 0)));
+  for (const [label, value, color] of items) {
+    const row = el('div', 'weigh-row');
+    row.appendChild(el('span', '', label));
+    const svg = svgEl('svg', { class: 'weigh-bar', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: '100%', height: '100%', rx: 4, fill: '#eef2f6' }));
+    if (Number.isFinite(value) && value > 0) {
+      svg.appendChild(svgEl('rect', { x: 0, y: 0, width: `${(value / max) * 100}%`, height: '100%', rx: 4, fill: color }));
+    }
+    row.appendChild(svg);
+    row.appendChild(el('strong', '', grams(value)));
+    bars.appendChild(row);
+  }
+  if (r.dims) {
+    bars.appendChild(el('p', 'panel-note', `Size: ${r.dims.lengthCm} × ${r.dims.breadthCm} × ${r.dims.heightCm} cm, divided by ${r.divisor}.${r.isFlyerEligible ? ' This is a flyer of 1 kg or less, so only the scale weight counts.' : ''}`));
+  }
+  wrap.appendChild(bars);
+  return wrap;
+}
+
 function classBadge(cls) {
   if (cls === CLASSIFICATIONS.HIGH) return el('span', 'badge b-high', cls);
   if (cls === CLASSIFICATIONS.MEDIUM) return el('span', 'badge b-med', cls);
@@ -132,7 +198,7 @@ function classBadge(cls) {
 }
 
 function deadlineBadge(dl) {
-  if (dl.bucket === 'EXPIRING_24H' || dl.bucket === 'EXPIRING_48H') return el('span', 'badge b-high', dl.label);
+  if (dl.bucket === 'EXPIRING_24H' || dl.bucket === 'EXPIRING_48H') return el('span', 'badge b-urgent', dl.label);
   if (dl.bucket === 'EXPIRING_5D' || dl.bucket === 'ESCALATION_NEEDED') return el('span', 'badge b-med', dl.label);
   if (dl.bucket === 'EXPIRED') return el('span', 'badge b-muted', dl.label);
   if (dl.bucket === 'SUBMITTED') return el('span', 'badge b-low', dl.label);
@@ -165,10 +231,10 @@ function getAsOfMs() {
 function switchView(view) {
   state.activeView = view;
   const titles = {
-    dashboard: 'Weight Audit Overview',
+    dashboard: 'Courier Weight Check',
     shipments: 'Audited Shipments',
     import: 'Import Data & Column Mapper',
-    disputes: 'Disputes, Claims & Bulk Export',
+    disputes: 'Disputes & Export',
     calculator: 'Pre-Shipment Slab-Trap Calculator',
     settings: 'Rules, Holidays & Privacy',
   };
@@ -177,13 +243,22 @@ function switchView(view) {
     const active = btn.dataset.view === view;
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
     btn.tabIndex = active ? 0 : -1;
+    if (active) btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   ['dashboard', 'shipments', 'import', 'disputes', 'calculator', 'settings'].forEach((v) => {
     document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
   });
+  updateTopbar();
   if (view === 'shipments') renderShipmentsTable();
   if (view === 'disputes') renderDisputesQueue();
   if (view === 'settings') renderRulesSummary();
+}
+
+/** Show only the header buttons that make sense on this screen. */
+function updateTopbar() {
+  const onStartScreen = !state.audit && state.activeView === 'dashboard';
+  document.getElementById('load-demo-btn').classList.toggle('hidden', state.isDemoMode || onStartScreen);
+  document.getElementById('export-summary-top-btn').classList.toggle('hidden', !state.audit);
 }
 
 function runAudit({ preservePage = false } = {}) {
@@ -243,6 +318,67 @@ function renderBarChart(container, items, colorFn) {
   container.appendChild(svg);
 }
 
+function renderResult(counts, financials) {
+  const total = counts.total - counts.duplicates;
+  const fair = counts.noDiscrepancy;
+  const wrong = counts.high + counts.medium;
+  const check = total - fair - wrong;
+  document.getElementById('result-title').textContent = `${fair} of ${plural(total, 'charge is', 'charges are')} fair`;
+
+  const parts = [
+    { label: 'Fair charge', value: fair, color: '#0d9488' },
+    { label: 'Looks wrong', value: wrong, color: '#d98a06' },
+    { label: 'Check by hand', value: check, color: '#64748b' },
+  ];
+  const svg = svgEl('svg', { class: 'result-bar', role: 'img', 'aria-label': parts.map((p) => `${p.label}: ${p.value}`).join(', ') });
+  let x = 0;
+  for (const p of parts) {
+    if (!p.value) continue;
+    const w = (p.value / total) * 100;
+    const rect = svgEl('rect', { x: `${x}%`, y: 0, width: `${w}%`, height: '100%', fill: p.color, stroke: '#ffffff', 'stroke-width': 2 });
+    rect.appendChild(svgEl('title', {}, `${p.label}: ${p.value} of ${total}`));
+    svg.appendChild(rect);
+    x += w;
+  }
+  document.getElementById('result-bar').replaceChildren(svg);
+
+  const legend = document.getElementById('result-legend');
+  legend.replaceChildren();
+  for (const [i, p] of parts.entries()) {
+    const item = el('div', `lg lg-${i}`);
+    item.appendChild(el('strong', '', p.value));
+    item.appendChild(el('span', '', p.label));
+    legend.appendChild(item);
+  }
+
+  const soon = counts.expiring24h + counts.expiring48h + counts.expiring5d;
+  const next = document.getElementById('result-next');
+  next.replaceChildren();
+  const money = el('div');
+  money.appendChild(el('strong', '', formatINR(financials.potentially_disputable_inr)));
+  money.appendChild(document.createTextNode(' can still be disputed'));
+  next.appendChild(money);
+  next.appendChild(el('div', soon ? 'soon' : '', soon ? `${plural(soon, 'deadline', 'deadlines')} in the next 5 days` : 'No deadline in the next 5 days'));
+
+  const list = document.getElementById('first-list');
+  list.replaceChildren();
+  const ready = state.audit.rows.filter((r) => canSubmitClaim(r).allowed).sort(compareByPriority);
+  document.getElementById('see-disputes-btn').classList.toggle('hidden', ready.length === 0);
+  if (!ready.length) list.appendChild(el('p', 'panel-note', 'No dispute can be sent right now.'));
+  for (const r of ready.slice(0, 3)) {
+    const btn = el('button', 'first-item');
+    btn.type = 'button';
+    const id = el('span', 'first-id');
+    id.appendChild(el('strong', 'mono', r.primaryId));
+    id.appendChild(el('small', '', `${r.courier} billed ${grams(r.chargedWeightG)}, fair slab ${grams(r.expectedSlabG)}`));
+    btn.appendChild(id);
+    btn.appendChild(deadlineBadge(r.deadline));
+    btn.appendChild(el('strong', 'num', formatINR(r.candidateDisputeInr)));
+    btn.addEventListener('click', () => openDrawer(r.key));
+    list.appendChild(btn);
+  }
+}
+
 function renderDashboard() {
   const empty = document.getElementById('dash-empty');
   const content = document.getElementById('dash-content');
@@ -255,6 +391,8 @@ function renderDashboard() {
   content.classList.remove('hidden');
 
   const { counts, financials, courierSummary, skuSummary, weightBuckets, recommendations } = state.audit;
+  renderResult(counts, financials);
+
   const missingEvCount = state.audit.rows.filter(
     (r) => !r.isDuplicate && (r.classification === CLASSIFICATIONS.HIGH || r.classification === CLASSIFICATIONS.MEDIUM) && (state.evidenceMap.get(r.key)?.status || 'MISSING') === 'MISSING'
   ).length;
@@ -301,12 +439,12 @@ function renderDashboard() {
   renderBarChart(
     document.getElementById('chart-classifications'),
     [
-      { label: 'HIGH CONFIDENCE', value: counts.high, color: '#b91c1c' },
-      { label: 'MEDIUM CONFIDENCE', value: counts.medium, color: '#b45309' },
-      { label: 'LOW CONFIDENCE', value: counts.low, color: '#1d4ed8' },
-      { label: 'MANUAL REVIEW', value: counts.manual, color: '#6d28d9' },
+      { label: 'HIGH CONFIDENCE', value: counts.high, color: '#d98a06' },
+      { label: 'MEDIUM CONFIDENCE', value: counts.medium, color: '#d98a06' },
+      { label: 'LOW CONFIDENCE', value: counts.low, color: '#64748b' },
+      { label: 'MANUAL REVIEW', value: counts.manual, color: '#64748b' },
       { label: 'INSUFFICIENT DATA', value: counts.insufficient, color: '#64748b' },
-      { label: 'NO DISCREPANCY', value: counts.noDiscrepancy, color: '#15803d' },
+      { label: 'NO DISCREPANCY', value: counts.noDiscrepancy, color: '#0d9488' },
     ],
     (x) => x.color
   );
@@ -314,7 +452,7 @@ function renderDashboard() {
   renderBarChart(
     document.getElementById('chart-weights'),
     Object.entries(weightBuckets).map(([label, value]) => ({ label, value })),
-    () => '#1453a6'
+    () => '#0284c7'
   );
 
   const cBody = document.querySelector('#courier-table tbody');
@@ -495,7 +633,7 @@ function renderDisputesQueue() {
   const limit = state.queueShowAll ? items.length : 200;
   const shown = items.slice(0, limit);
   document.getElementById('queue-count').textContent =
-    items.length > shown.length ? `Showing ${shown.length} of ${items.length} action item(s)` : `${items.length} action item(s)`;
+    items.length > shown.length ? `Showing ${shown.length} of ${items.length} action item(s)` : `${items.filter((x) => canSubmitClaim(x).allowed).length} can be disputed now, ${items.length} in all`;
   if (showAllBtn) {
     showAllBtn.classList.toggle('hidden', items.length <= 200);
     showAllBtn.textContent = state.queueShowAll ? 'Show First 200' : `Show All (${items.length})`;
@@ -504,14 +642,14 @@ function renderDisputesQueue() {
     const elig = canSubmitClaim(r);
     const tr = el('tr');
     tr.appendChild(el('td', 'mono', r.primaryId));
-    tr.appendChild(el('td', '', r.courier));
-    const cTd = el('td'); cTd.appendChild(classBadge(r.classification)); tr.appendChild(cTd);
     const dTd = el('td'); dTd.appendChild(deadlineBadge(r.deadline)); tr.appendChild(dTd);
     tr.appendChild(el('td', 'num', formatINR(r.candidateDisputeInr)));
+    tr.appendChild(el('td', '', r.courier));
+    const cTd = el('td'); cTd.appendChild(classBadge(r.classification)); tr.appendChild(cTd);
     const eTd = el('td'); eTd.appendChild(evidenceBadge(r, state.evidenceMap.get(r.key))); tr.appendChild(eTd);
-    tr.appendChild(el('td', '', elig.allowed ? 'Eligible (draft)' : elig.reason));
+    tr.appendChild(el('td', '', elig.allowed ? (getEvidenceStatus(r, state.evidenceMap.get(r.key)) === 'MISSING' ? 'Draft ready, add photos' : 'Draft ready') : elig.reason));
     const aTd = el('td');
-    const openBtn = el('button', 'btn btn-sm', 'Open');
+    const openBtn = el('button', elig.allowed ? 'btn btn-sm btn-primary' : 'btn btn-sm', elig.allowed ? 'Open draft' : 'Details');
     openBtn.type = 'button';
     openBtn.addEventListener('click', () => openDrawer(r.key));
     aTd.appendChild(openBtn);
@@ -535,12 +673,36 @@ function openDrawer(key) {
 
   const badges = el('div', 'btn-row');
   badges.appendChild(classBadge(r.classification));
-  badges.appendChild(deadlineBadge(r.deadline));
-  badges.appendChild(evidenceBadge(r, ev));
+  if (getEvidenceStatus(r, ev) !== 'NOT_NEEDED') {
+    badges.appendChild(deadlineBadge(r.deadline));
+    badges.appendChild(evidenceBadge(r, ev));
+  }
   if (r.isFlyerEligible) badges.appendChild(el('span', 'badge b-ok', 'Flyer ≤1kg rule'));
   if (r.isRto) badges.appendChild(el('span', 'badge b-med', 'RTO'));
   if (r.isDuplicate) badges.appendChild(el('span', 'badge b-muted', 'Duplicate (excluded from totals)'));
   body.appendChild(badges);
+
+  const verdict = verdictFor(r);
+  const vBox = el('div', `verdict ${verdict.cls}`);
+  vBox.appendChild(el('strong', '', verdict.title));
+  vBox.appendChild(el('span', '', verdict.text));
+  body.appendChild(vBox);
+  body.appendChild(weighPanel(r));
+
+  const why = el('div', 'alert alert-info');
+  why.appendChild(el('strong', '', 'Why'));
+  why.appendChild(el('p', '', r.reasons.join(' ')));
+  why.appendChild(el('small', '', r.deadline.note));
+  body.appendChild(why);
+
+  if (r.dataWarnings.length) {
+    const w = el('div', 'alert alert-warn');
+    w.appendChild(el('strong', '', 'Data & Policy Warnings'));
+    const ul = el('ul');
+    r.dataWarnings.forEach((msg) => ul.appendChild(el('li', '', msg)));
+    w.appendChild(ul);
+    body.appendChild(w);
+  }
 
   const kv = el('div', 'kv-grid');
   [
@@ -559,22 +721,10 @@ function openDrawer(key) {
     box.appendChild(el('strong', '', v));
     kv.appendChild(box);
   });
-  body.appendChild(kv);
-
-  const why = el('div', 'alert alert-info');
-  why.appendChild(el('strong', '', 'Explainable Assessment'));
-  why.appendChild(el('p', '', r.reasons.join(' ')));
-  why.appendChild(el('small', '', r.deadline.note));
-  body.appendChild(why);
-
-  if (r.dataWarnings.length) {
-    const w = el('div', 'alert alert-warn');
-    w.appendChild(el('strong', '', 'Data & Policy Warnings'));
-    const ul = el('ul');
-    r.dataWarnings.forEach((msg) => ul.appendChild(el('li', '', msg)));
-    w.appendChild(ul);
-    body.appendChild(w);
-  }
+  const facts = el('details', 'more');
+  facts.appendChild(el('summary', '', 'All numbers'));
+  facts.appendChild(kv);
+  body.appendChild(facts);
 
   // Lifecycle tracker controls
   const track = el('div', 'panel');
@@ -640,7 +790,6 @@ function openDrawer(key) {
     openDrawer(key);
   });
   track.appendChild(saveTrBtn);
-  body.appendChild(track);
 
   // Evidence section with human-verification checkbox (updates status badge without wiping draft edits!)
   const evPanel = el('div', 'panel');
@@ -652,7 +801,7 @@ function openDrawer(key) {
   evPanel.appendChild(evHead);
   let draftTextarea = null;
   if (!ev || ev.files.length === 0) {
-    evPanel.appendChild(el('p', 'panel-note', 'No matched local evidence files. Go to Import & Map to select your packing photos folder.'));
+    evPanel.appendChild(el('p', 'panel-note', getEvidenceStatus(r, ev) === 'NOT_NEEDED' ? 'The charge is fair, so no photos are needed.' : 'No photos matched yet. Choose your packing photos folder in Import & Map.'));
   } else {
     ev.files.forEach((f) => {
       const row = el('div', 'ev-item');
@@ -728,7 +877,9 @@ function openDrawer(key) {
   });
   actions.append(copyBtn, dlBtn, prBtn, escSel, escBtn);
   draftPanel.appendChild(actions);
-  body.appendChild(draftPanel);
+  // A fair charge gets no dispute letter unless a claim is already open.
+  if (r.classification !== CLASSIFICATIONS.NONE || r.hasActiveExistingClaim) body.appendChild(draftPanel);
+  body.appendChild(track);
 
   // Live 7-Stage Engine Execution Trace (Researcher / Audit Inspector)
   const traceObj = buildShipmentTrace(r, ev, state.rulesConfig);
@@ -852,6 +1003,7 @@ function renderRulesSummary() {
 function renderAll() {
   document.getElementById('watermark-bar').classList.toggle('hidden', !state.isDemoMode);
   document.getElementById('export-summary-top-btn').disabled = !state.audit;
+  updateTopbar();
 
   if (state.audit) {
     const { counts } = state.audit;
@@ -865,7 +1017,7 @@ function renderAll() {
   } else {
     document.getElementById('pill-shipments').textContent = '0';
     document.getElementById('pill-urgent').classList.add('hidden');
-    document.getElementById('page-sub').textContent = 'No data loaded · Import a CSV/XLSX or open demonstration data';
+    document.getElementById('page-sub').textContent = 'No file loaded yet';
   }
 
   populateFilterOptions();
@@ -1034,6 +1186,7 @@ document.querySelectorAll('[role="tab"]').forEach((btn) => {
 });
 document.getElementById('load-demo-btn').addEventListener('click', loadDemoData);
 document.getElementById('empty-demo-btn').addEventListener('click', loadDemoData);
+document.getElementById('see-disputes-btn').addEventListener('click', () => switchView('disputes'));
 document.getElementById('empty-import-btn').addEventListener('click', () => switchView('import'));
 document.getElementById('exit-demo-btn').addEventListener('click', clearAllData);
 document.getElementById('clear-all-btn').addEventListener('click', clearAllData);
@@ -1462,3 +1615,4 @@ document.getElementById('apply-settings-btn').addEventListener('click', () => {
 renderRulesSummary();
 runPreShip();
 renderAll();
+updateTopbar();

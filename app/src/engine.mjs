@@ -1134,7 +1134,7 @@ export function buildPreventionRecommendations({ results, counts, courierSummary
       priority: 'MEDIUM',
       category: 'Courier Monitoring',
       title: `Review measurement variance on ${topCourier.courier} (${topCourier.ratePct}% finding rate)`,
-      detail: `${topCourier.discrepancies} of ${topCourier.total} shipments were flagged for review. Compare against alternative partners on your highest-risk SKUs.`,
+      detail: `${topCourier.discrepancies} of ${topCourier.total} shipments were flagged for review. Ask the courier to re-measure a few of these parcels with you.`,
     });
   }
 

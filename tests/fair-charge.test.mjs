@@ -85,8 +85,7 @@ test('FC-09 Deadline counts leave out fair charges', () => {
   assert.equal(counts.expiring5d, count('EXPIRING_5D'));
   assert.equal(counts.expired, count('EXPIRED'));
   assert.equal(counts.uncertainDeadline, count('UNCERTAIN'));
-  assert.equal(counts.expiring24h + counts.expiring48h, 0);
-  assert.equal(counts.expiring5d, 2);
+  assert.deepEqual([counts.expiring24h, counts.expiring48h, counts.expiring5d], [1, 1, 1]);
 });
 
 test('FC-08 Table headings match the order the cells are written in', () => {
@@ -97,5 +96,41 @@ test('FC-08 Table headings match the order the cells are written in', () => {
   const ui = read('app/ui.mjs');
   const body = ui.slice(ui.indexOf('function renderShipmentsTable'), ui.indexOf('function renderDisputesQueue'));
   const at = ['classBadge(', 'deadlineBadge(', 'formatINR(r.candidateDisputeInr', 'r.courier)', 'r.sku ||'].map((s) => body.indexOf(s));
+  assert.ok(at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])));
+});
+
+test('UI-01 Delete button is only on the rules screen, and disputes come before file inputs', () => {
+  const html = read('app/index.html');
+  assert.ok(html.indexOf('id="clear-all-btn"') > html.indexOf('id="view-settings"'));
+  assert.ok(html.indexOf('id="queue-table"') < html.indexOf('id="file-template"'));
+});
+
+test('UI-02 Every element the page script looks up exists in the page', () => {
+  const html = read('app/index.html');
+  const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  const wanted = [...read('app/ui.mjs').matchAll(/getElementById\('([^']+)'\)/g)].map((m) => m[1]);
+  assert.deepEqual(wanted.filter((id) => !ids.has(id)), []);
+  assert.equal(ids.size, [...html.matchAll(/ id="/g)].length, 'ids must be unique');
+});
+
+test('UI-03 The page keeps to its content policy: no inline styles', () => {
+  assert.equal(/\sstyle="/.test(read('app/index.html')), false);
+  assert.equal(/setAttribute\('style'/.test(read('app/ui.mjs')), false);
+});
+
+test('UI-04 No recommendation tells the seller to move to another courier', () => {
+  const text = demo().recommendations.map((r) => `${r.title} ${r.detail}`).join(' ');
+  assert.ok(text.includes('re-measure'));
+  assert.equal(/alternative|switch courier/i.test(text), false);
+});
+
+test('UI-05 Dispute table headings match the order the cells are written in', () => {
+  const html = read('app/index.html');
+  const table = html.slice(html.indexOf('id="queue-table"'));
+  const heads = [...table.slice(0, table.indexOf('</thead>')).matchAll(/<th(?:\s[^>]*)?>([^<]+)</g)].map((m) => m[1]);
+  assert.deepEqual(heads, ['AWB', 'Deadline', '₹ Impact', 'Courier', 'Classification', 'Evidence', 'Claim Eligibility', 'Action']);
+  const ui = read('app/ui.mjs');
+  const body = ui.slice(ui.indexOf('function renderDisputesQueue'), ui.indexOf('function openDrawer'));
+  const at = ['r.primaryId', 'deadlineBadge(', 'formatINR(r.candidateDisputeInr', 'r.courier)', 'classBadge(', 'evidenceBadge('].map((s) => body.indexOf(s));
   assert.ok(at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])));
 });
