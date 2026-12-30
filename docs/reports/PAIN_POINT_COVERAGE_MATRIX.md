@@ -1,7 +1,7 @@
 # WeightGuard India — Complete 36 Pain-Point Coverage Matrix (`PP01–PP36`)
 
 **Date:** 2026-12-28  
-**Baseline:** [research/SELLER_PAIN_POINTS.csv](../research/SELLER_PAIN_POINTS.csv) (`36` verified Indian seller pain points)  
+**Baseline:** `36` Indian seller pain points collected from public sources (the source list is not part of this repository)  
 **Purpose:** Honest accounting of **how much of the real Indian seller problem WeightGuard actually solves**, how much **more** pure local software can solve (v1.2), and what **cannot** be solved by any offline audit software.
 
 ---

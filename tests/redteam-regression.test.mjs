@@ -1,6 +1,6 @@
 /**
  * WeightGuard v2.0.0 — Red-Team, Jury & Cheater Regression Suite
- * Covers every live-reproduced defect from reports/RED_TEAM_JURY_FAILURE_AUDIT.md.
+ * Covers every live-reproduced defect from docs/reports/RED_TEAM_JURY_FAILURE_AUDIT.md.
  */
 
 import test from 'node:test';

@@ -2,10 +2,15 @@
 
 All notable changes to **WeightGuard (`courier-weight-audit-engine`)** are documented here.
 
+## Unreleased
+### Changed
+- New README graphics, a `docs/README.md` index, and a working contact link on the product page.
+- Moved `reports/` and `research/` into `docs/`, and the engine plan to `docs/ENGINE_PLAN.md`.
+
 ## [2.0.0] — 2026-12-30 (Red-Team Hardened Release)
 ### Added
 - **Engine v2.0.0 7-Stage Traceable Pipeline** (`engine-v2/pipeline.mjs`), Researcher CLI (`engine-v2/wg-cli.mjs`), and labeled synthetic ablation harness (`engine-v2/eval/run_eval.mjs`).
-- **18-Test Red-Team Regression Suite** (`tests/redteam-regression.test.mjs`) locking every defect reproduced during the hostile jury, tester, cheater, and local server audit (`reports/RED_TEAM_JURY_FAILURE_AUDIT.md`).
+- **18-Test Red-Team Regression Suite** (`tests/redteam-regression.test.mjs`) locking every defect reproduced during the hostile jury, tester, cheater, and local server audit (`docs/reports/RED_TEAM_JURY_FAILURE_AUDIT.md`).
 - GitHub Actions CI matrix (Ubuntu + Windows, Node 22/24, Python 3.12) and GitHub Pages live demo workflow.
 - Hardened `launch_weightguard.py` loopback server (`Host` allowlist, asset allowlist, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`, HTTP `CSP`).
 - UTF-16LE/BE BOM detection and clear error message for invalid UTF-8 / Windows-1252 CSVs.

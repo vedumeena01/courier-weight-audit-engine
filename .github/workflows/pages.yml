@@ -35,7 +35,7 @@ jobs:
       - name: Assemble static site (Landing at /, Live Demo at /demo/)
         run: |
           mkdir -p _site/demo
-          cp landing-page/index.html landing-page/styles.css _site/
+          cp landing-page/index.html landing-page/styles.css docs/assets/dashboard_overview.png _site/
           cp dist/offline-app/index.html dist/offline-app/bundle.js dist/offline-app/styles.css _site/demo/
           touch _site/.nojekyll
 

@@ -17,7 +17,7 @@ WeightGuard is engineered so sensitive seller logistics data **never leaves the 
 ## Known Limitations
 - Local browser tools cannot protect against compromised OS endpoints or malicious browser extensions.
 - Exported tracker JSON is local and unsigned (integrity checks flag implausible values, not cryptographic authenticity).
-- See [reports/RED_TEAM_JURY_FAILURE_AUDIT.md](reports/RED_TEAM_JURY_FAILURE_AUDIT.md) for the complete adversarial audit record.
+- See [docs/reports/RED_TEAM_JURY_FAILURE_AUDIT.md](docs/reports/RED_TEAM_JURY_FAILURE_AUDIT.md) for the complete adversarial audit record.
 
 ## Reporting a Vulnerability
 Please open a GitHub Security Advisory via the repository's **Security → Report a vulnerability** tab (do **not** attach real seller data or customer PII to public issues).

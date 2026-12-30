@@ -2,7 +2,7 @@
 
 **Audit Date:** 2026-12-30 (IST)  
 **Remediation Status (2026-12-30):** **Phases 0–7 COMPLETED** — all reproducible code, privacy-wipe, parser, math, XLSX, dispute-export, HTTP server, CLI, screenshot, placeholder, and packaging defects listed below are **FIXED & locked by `202/202` passing automated tests (`tests/redteam-regression.test.mjs` included)** + live headless Chromium `file://` E2E verification (`0` console errors, `0` external requests). **Phase 8** (`JURY-01/02/07`: real sanitized seller CSVs, non-circular real-world eval, IP India trademark check, no-Python Windows PC manual test, outreach pilots) remains honestly open as external human action.  
-**Target Audited:** `c:\Users\vedpr\OneDrive\Desktop\GPU\WeightGuard\` (code v1.2/v1.3 + `engine-v2` + `dist/offline-app/` + `exports/` + `landing-page/` + `reports/` + `review-pack/`)  
+**Target Audited:** `WeightGuard/` (code v1.2/v1.3 + `engine-v2` + `dist/offline-app/` + `exports/` + `landing-page/` + `reports/` + `review-pack/`)  
 **Roles Assumed:** Hostile Jury Evaluator · Red-Team Cheater/Attacker · Break-It QA Tester · Production SRE / Server Auditor  
 **Baseline Executed:** `tests/all.test.mjs` (`161/161 PASS`), `tests/wild-cases.test.mjs` (`19/19 PASS`), `engine-v2/test_engine_v2.mjs` (`4/4 PASS`) — **184/184 existing tests pass, yet 24+ distinct real-world bugs/gaps were reproduced live.**
 

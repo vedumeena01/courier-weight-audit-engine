@@ -1,149 +1,176 @@
 <div align="center">
 
-# WeightGuard — Courier Weight Audit Engine
+<a href="https://vedumeena01.github.io/courier-weight-audit-engine/demo/"><picture><source media="(max-width: 640px)" srcset=".github/assets/banner-mobile.svg"><img src=".github/assets/banner.svg" width="100%" alt="WeightGuard: checks courier weight charges, and says so when the courier is right"></picture></a>
 
-**100% offline, zero-backend, deterministic courier weight discrepancy & COD reconciliation engine for Indian D2C brands, boutique 3PLs, and e-commerce CA firms.**
+<a href="https://vedumeena01.github.io/courier-weight-audit-engine/demo/"><img src=".github/assets/btn-demo.svg" width="160" alt="Live demo"></a>
+<a href="#quick-start"><img src=".github/assets/btn-quickstart.svg" width="160" alt="Quick start"></a>
+<a href="#results"><img src=".github/assets/btn-results.svg" width="160" alt="Results"></a>
+<a href="#limitations"><img src=".github/assets/btn-limits.svg" width="160" alt="Limitations"></a>
 
-[![CI](https://github.com/vedumeena01/courier-weight-audit-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/vedumeena01/courier-weight-audit-engine/actions/workflows/ci.yml)
-[![Pages](https://github.com/vedumeena01/courier-weight-audit-engine/actions/workflows/pages.yml/badge.svg)](https://vedumeena01.github.io/courier-weight-audit-engine/)
-[![Version](https://img.shields.io/badge/version-2.0.0-0c2340.svg)](CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-202%2F202%20passing-15803d.svg)](reports/TEST_REPORT.md)
-[![Dependencies](https://img.shields.io/badge/runtime%20deps-0%20(zero)-0f766e.svg)](package.json)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+WeightGuard reads a courier's weight discrepancy file and works out what each parcel should have been billed. It separates fair charges from ones worth disputing, shows how many days are left, and prepares the dispute. Everything runs in the browser, so no order data is uploaded.
 
-[**Live Interactive Demo**](https://vedumeena01.github.io/courier-weight-audit-engine/demo/) · [**Product Page**](https://vedumeena01.github.io/courier-weight-audit-engine/) · [**Red-Team Audit**](reports/RED_TEAM_JURY_FAILURE_AUDIT.md) · [**Benchmarks**](reports/PERFORMANCE_REPORT.md) · [**Releases (v2.0.0)**](https://github.com/vedumeena01/courier-weight-audit-engine/releases/tag/v2.0.0)
+<a href="https://github.com/vedumeena01/courier-weight-audit-engine/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/vedumeena01/courier-weight-audit-engine/ci.yml?branch=main&style=flat-square&label=CI&labelColor=161F2D" height="24" alt="CI status"></a> <img src="https://img.shields.io/badge/JavaScript-161F2D?style=flat-square&logo=javascript&logoColor=DCE9F7" height="24" alt="JavaScript"> <img src="https://img.shields.io/badge/Node.js%2020+-161F2D?style=flat-square&logo=nodedotjs&logoColor=DCE9F7" height="24" alt="Node.js 20 or newer"> <img src="https://img.shields.io/badge/HTML%20%2B%20CSS-161F2D?style=flat-square&logo=html5&logoColor=DCE9F7" height="24" alt="HTML and CSS"> <img src="https://img.shields.io/badge/GitHub%20Pages-161F2D?style=flat-square&logo=githubpages&logoColor=DCE9F7" height="24" alt="GitHub Pages">
 
 </div>
 
-> **Honest Disclosure:** Working open-source portfolio project (**AI-assisted**) by **Vedprakash Meena** (B.Tech IT, IIIT Sonepat, India). Not affiliated with, endorsed by, or integrated into Shiprocket, Delhivery, XpressBees, DTDC, Blue Dart, or any courier. All bundled datasets, screenshots, and ablation numbers are **`SYNTHETIC DATA — DEMONSTRATION ONLY`**. Zero real customer recoveries, real seller CSV validations, or partnerships are claimed.
+<div align="center">
 
----
+<img src=".github/assets/numbers-1.svg" width="410" alt="202 automated tests pass on Windows and Linux. 0 files uploaded, it all runs in your browser."> <img src=".github/assets/numbers-2.svg" width="410" alt="0.45 seconds to audit 10,000 made-up shipments on one PC. 6 courier rule sets, kept as plain JSON.">
 
-## Why This Exists
+</div>
 
-Indian e-commerce sellers face tight dispute deadlines (e.g., **7 working days** documented by Shiprocket, **30 calendar days post-delivery** by Delhivery One), service-specific volumetric divisors (`4500`, `4750`, `5000`, `6000` — not always `5000`), flyer exemptions, credit-note/surcharge drift, and scattered packing photos. Existing cloud tools require uploading sensitive order/PII exports or connecting API keys.
+> [!IMPORTANT]
+> This is a working prototype tested only on synthetic data. No real seller export has been tested yet, and no money has been recovered with it. It is an independent project, not affiliated with or endorsed by Shiprocket, Delhivery or any other courier.
 
-**WeightGuard** runs entirely in local browser memory (or offline Node.js CLI) — **zero uploads, zero backend, zero tracking, zero runtime dependencies.**
+## How it works
 
----
+<div align="center">
 
-## Screenshots *(Synthetic Demo Data — Captured from v2.0.0 `file://`)*
+<a href="#how-it-works"><picture><source media="(max-width: 640px)" srcset=".github/assets/flow-mobile.svg"><img src=".github/assets/flow.svg" width="100%" alt="Import the file, find the rules for that courier, compare expected and billed weight, count the days left, then decide"></picture></a>
 
-| Dashboard Overview | Detail Drawer & Policies | Pre-Shipment & Flat-Zone Calc |
-| :---: | :---: | :---: |
-| ![WeightGuard Dashboard Overview](docs/assets/dashboard_overview.png) | ![WeightGuard Shipment Detail Drawer](docs/assets/shipment_detail_drawer.png) | ![WeightGuard Pre-Shipment Slab-Trap Calculator](docs/assets/preship_slab_trap.png) |
+</div>
 
----
+| Step | What it does |
+| :-- | :-- |
+| **Import** | Reads CSV or XLSX, maps the columns, keeps leading zeros in AWB numbers, and sets duplicate rows aside. |
+| **Rules** | Picks the volumetric divisor, billing slab and flyer rule for that courier and service. |
+| **Compare** | Takes the larger of packed and volumetric weight, rounds up to the slab, and compares it with the billed weight. It also checks zone, return, fuel and GST charges. |
+| **Deadline** | Counts the days left in Indian time. A deadline printed in the file always wins over an estimated one. |
+| **Decide** | Labels the row and explains why. If something is missing, it asks for a manual check. |
 
-## Architecture — 7-Stage Deterministic Pipeline (`Engine v2.0.0`)
+No language model takes part in the arithmetic. The rules are plain data in [`config/courier-rules.json`](config/courier-rules.json), each with its source, so a changed policy needs no change in the code.
 
-Financial math is **100% deterministic** (zero LLM arithmetic). Every audited shipment exposes a full inspectable trace in both the browser drawer and CLI:
+## Screenshots
 
-```mermaid
-flowchart LR
-    A["1. INGEST & NORMALIZE\nCSV/XLSX, BOM, Units,\nDupes, PII Strip"] --> B["2. RULE RESOLUTION\nVersioned JSON, Divisors\n(4500/4750/5000/6000)"]
-    B --> C["3. WEIGHT & SLAB MATH\nDead + Tare, Vol, Flyer <=1kg,\nCeiling Slab Guard"]
-    C --> D["4. BILLING ANOMALIES\nZone Mismatch, RTO on Deliv,\nFSC / ODA / GST Drift"]
-    D --> E["5. IST DEADLINE CLOCK\nUTC+05:30, Holidays,\nAmbiguity & Cutoff Caveats"]
-    E --> F["6. EVIDENCE INDEX\nO(n+m) Token Match,\n0-byte/.exe Gate, Human Check"]
-    F --> G["7. DECISION & ACTION\n6 Classifications, Trace,\nPolite Drafts & Bulk CSV"]
-```
+<img src="docs/assets/dashboard_overview.png" width="100%" alt="Dashboard with money totals, deadline urgency and findings by class, on synthetic data">
 
----
+<details>
+<summary><b>One shipment, and the check before dispatch</b></summary>
+<br>
 
-## Key Capabilities
+**Why a shipment was flagged**
 
-| Area | Implemented Modules |
-| --- | --- |
-| **Data Import** | RFC 4180 + tolerant CSV parser (banner skipping, BOM/UTF-16 detection, duplicate header disambiguation, leading-zero AWB preservation), hardened pure-JS `.xlsx` reader (XML namespaces, Mac `date1904`, streaming zip-bomb abort, `512`-col / `50k`-row caps). |
-| **Weight & Billing Math** | Configurable divisors & service overrides (`FedEx Surface 4500`, `Aramex 6000`, `DTDC Surface 4750`, Blue Dart CFT `2700` warning), `Cr` negative credit-note handling, rate-card `%` FSC/GST + `COD Fee`, pre-tax GST/FSC drift checks, `6` non-double-counted ₹ buckets. |
-| **COD & Prevention** | Local 3-hop COD remittance reconciler (unremitted COD, net shortfall, duplicate debits/reversals, `RTO_ON_DELIVERED`), Flat-Zone Break-Even Comparator, Pre-Shipment Slab-Trap Calculator, printable Weight Freeze 6-photo SKU checklist. |
-| **Deadlines & Evidence** | Timezone-independent IST (`UTC+05:30`) calculator, explicit panel deadline vs rule estimate, `DD/MM` vs `MM/DD` ambiguity flags, date-only cutoff caveat, `O(n+m)` local evidence matcher (`0`-byte & `.jpg.exe` blocked, `AWB...` prefix matching, mandatory human-verification checkbox). |
-| **Disputes & Privacy** | Polite editable drafts, Tier 1–3 escalation letters, official blank Delhivery template CSV importer (dynamic `Claim Type`, `Client`/`Correct Weight` aliases, `3,000`-row auto-batching), 12-state tracker (`Object.create(null)` + forged recovery guards), one-click **Delete All Local Data** (wipes COD tables & DOM too). |
+<img src="docs/assets/shipment_detail_drawer.png" width="100%" alt="Shipment details with weights, reasons and policy warnings">
 
----
+**Calculator that warns when a parcel sits just over a billing slab**
 
-## Quick Start *(Zero `npm install` Required)*
+<img src="docs/assets/preship_slab_trap.png" width="100%" alt="Pre-shipment calculator">
 
-### Option 1: Try Live in Browser (No Download, Zero Uploads)
-Open **[https://vedumeena01.github.io/courier-weight-audit-engine/demo/](https://vedumeena01.github.io/courier-weight-audit-engine/demo/)** and click **Load Demo Data (100)** — all processing stays strictly inside your browser tab.
+</details>
 
-### Option 2: Run Offline from Source (`Node.js >= 20`, `Python >= 3.8` for server test)
-```bash
+## Quick start
+
+The fastest way is the [live demo](https://vedumeena01.github.io/courier-weight-audit-engine/demo/): press **Load Demo Data (100)**.
+
+To run it from source you need Node.js 20 or newer. There is nothing to install.
+
+```sh
 git clone https://github.com/vedumeena01/courier-weight-audit-engine.git
 cd courier-weight-audit-engine
+node engine-v2/wg-cli.mjs audit sample-data/shipments_100.csv --as-of 2026-12-28
+```
 
-# Rebuild offline bundle + run all 202 automated tests
-npm run build
-npm test
+<div align="center">
 
-# Inspect a shipment's 7-stage execution trace via offline CLI
-node engine-v2/wg-cli.mjs audit sample-data/shipments_100.csv --sku sample-data/sku_master.csv --rate sample-data/rate_card.csv --as-of 2026-12-28
+<img src=".github/assets/terminal.svg" width="760" alt="Terminal recording of an audit of 100 synthetic shipments: 30 findings, 66 with no discrepancy">
+
+</div>
+
+To see every step behind one parcel, such as the one in the banner:
+
+```sh
 node engine-v2/wg-cli.mjs trace sample-data/shipments_100.csv 000900000001 --as-of 2026-12-28
-
-# Run 100 -> 10,000 shipment benchmark & synthetic ablation harness
-npm run bench
-npm run eval
 ```
 
-### Option 3: Windows Offline Launcher
-Download `WEIGHTGUARD_WORKING_APP.zip` from **[Releases (v2.0.0)](https://github.com/vedumeena01/courier-weight-audit-engine/releases/tag/v2.0.0)**, extract, and double-click `dist/offline-app/launch_weightguard.bat` (uses hardened `127.0.0.1` loopback server or falls back to direct `index.html`).
+For the browser version, open `dist/offline-app/index.html`, or double-click `launch_weightguard.bat` in that folder on Windows.
 
----
+## For couriers and aggregators
 
-## Measured Verification & Benchmarks *(Windows Desktop, Node.js `v24.18.0`)*
+- **Fewer weak disputes.** Fair volumetric charges are explained to the seller instead of being sent to a support team.
+- **Your own rules.** Divisors, slabs, dispute windows and holidays are settings, not code.
+- **An answer for every row.** The engine returns each step with its inputs, the rule applied and the reason.
+- **Easy to embed.** [`runEnginePipeline`](engine-v2/pipeline.mjs) is one JavaScript function with no dependencies.
 
-### Test Suites (`202 / 202 PASS`, `0` fail, `0` skipped — `1,308 ms`)
-| Suite | Tests | Scope |
-| --- | ---: | --- |
-| `tests/all.test.mjs` | **161** | Mandatory `400g / 30×20×10cm → 1.5kg (NO DISCREPANCY)`, `999/1000/1001g`, overrides, CSV/XLSX, IST deadlines, COD, Flat-Zone, Weight Freeze |
-| `tests/wild-cases.test.mjs` | **19** | `34` reconstructed public-source Indian courier scenarios (CFT `2700` vs `27000`, DTDC `4750`, India Post caps, passbook reversals) |
-| `engine-v2/test_engine_v2.mjs` | **4** | 7-stage trace, CLI `headers`/`trace`, mandatory negative check |
-| `tests/redteam-regression.test.mjs` | **18** | Locks every reproduced exploit/bug from `reports/RED_TEAM_JURY_FAILURE_AUDIT.md` (`RT-01b`–`RT-23`, `SRV-01`, `EV-01/02`) |
+These describe the design. How much it would reduce disputes has not been measured, and a pilot on real, anonymised exports is the next step.
 
-### Performance (`npm run bench` — Single-Threaded Synchronous)
-| Shipments | CSV Parse (ms) | Audit Engine (ms) | Evidence Match (50 files) (ms) | Total (ms) |
-| ---: | ---: | ---: | ---: | ---: |
-| 100 | 3.70 | 19.66 | 2.69 | **26.04** |
-| 1,000 | 14.41 | 50.63 | 3.34 | **68.38** |
-| 5,000 | 66.67 | 219.03 | 13.84 | **299.54** |
-| 10,000 | 128.23 | 298.05 | 20.32 | **446.60** |
+## Results
 
-### Red-Team Hardening & Live `file://` E2E
-- Completed adversarial review as **Hostile Jury + Cheater + QA Tester + Server Auditor** ([full report](reports/RED_TEAM_JURY_FAILURE_AUDIT.md)), finding and fixing **3 Critical, 12 High, and 11 Medium** defects (credit-note `Cr` sign flip, COD privacy-wipe leak, rate-card `%`/`cod_fee_inr`, tax-inclusive GST/FSC drift, forged tracker recovery, XLSX namespaces/Mac `date1904`/zip-bomb/sparse-col caps, HTTP server `Host`/header/allowlist).
-- Live headless Chromium CDP verification directly over `file://` (`1360×840`): **`0` console errors**, **`0` page exceptions**, **`0` external network requests**.
+| Shipments | Time to read, audit and match evidence |
+| --: | --: |
+| 100 | 26 ms |
+| 1,000 | 68 ms |
+| 5,000 | 300 ms |
+| 10,000 | 447 ms |
 
----
+Measured on one Windows PC with Node.js 24 ([performance report](docs/reports/PERFORMANCE_REPORT.md)).
 
-## Repository Structure
+We also compared it with the usual spreadsheet check, L × B × H ÷ 5000, on 500 synthetic shipments:
 
-```text
-├── app/                 # Zero-dependency ES-module browser app, build_offline.mjs & src/
-├── config/              # Single source of truth: courier-rules.json
-├── dist/offline-app/    # Built offline bundle + hardened launch_weightguard.py/.bat
-├── docs/                # Architecture, FAQ, onboarding, comparison & v2.0.0 screenshots
-├── engine-v2/           # Standalone 7-stage pipeline, wg-cli.mjs & synthetic eval/
-├── landing-page/        # Static GitHub Pages showcase linking to /demo/
-├── reports/             # Red-team audit, test, perf, privacy & known-limitations reports
-├── research/            # Verified courier rules, conflicts, GitHub scan & standards notes
-├── sample-data/         # Watermarked synthetic CSVs (100 / 1k / 5k / 10k) + SKU + rate card
-├── tests/               # 202 automated tests + benchmarks
-└── validation-loop/     # Public wild header/case JSON fixtures (zero outreach/PII data)
+| Method | Flagged correctly (precision) | Problems found (recall) | Fair charges wrongly flagged |
+| :-- | --: | --: | --: |
+| Spreadsheet formula | 28.7% | 34.6% | 32.5% |
+| WeightGuard, high and medium confidence | 83.9% | 100% | 7.8% |
+| WeightGuard, high confidence only | 100% | 80.8% | 0% |
+
+The same project wrote both the test shipments and the engine, so this shows that the rules work as intended. It does not show accuracy on real courier data. The [evaluation report](engine-v2/eval/EVAL_REPORT.md) has the details.
+
+## Tests
+
+```sh
+npm test         # 202 tests, one of them needs Python 3.8 or newer
+npm run build    # rebuild dist/offline-app
+npm run bench    # timings
+npm run eval     # comparison with the spreadsheet formula
 ```
 
----
+<details>
+<summary><b>Project layout</b></summary>
+<br>
 
-## Honest Limitations & Next Validation Steps
+```
+app/               browser app and the audit modules in app/src
+engine-v2/         pipeline with a trace for each row, command line tool, evaluation
+config/            courier rules with their sources
+dist/offline-app/  built app that opens without a server
+landing-page/      product page published on GitHub Pages
+sample-data/       synthetic shipments, SKU master and rate card
+tests/             automated tests and benchmark
+validation-loop/   test cases rebuilt from public sources
+docs/              guides, research and reports
+```
 
-1. **Zero real seller CSV exports tested yet** — column aliases are derived from public docs; please share **header-row-only (0 data rows)** samples via the [Courier Header Sample](.github/ISSUE_TEMPLATE/courier_header_sample.md) template to calibrate real schemas.
-2. **Synthetic evaluation caveat** — `engine-v2/eval/EVAL_REPORT.md` (`100.0%` Precision / `0.0%` FPR in Strict High-Only mode) is a **self-consistent synthetic regression ablation**, *not* real-world courier accuracy.
-3. **No auto-submission or scraping** — WeightGuard never logs into couriers, bypasses CAPTCHAs, or guarantees dispute approval (real approval depends on physical packing proof and courier policy).
-4. **Market context** — Paid Indian tools already exist (e.g., ShipJasoos, Veritally, CleverBooks, LogiRecon); this project explores the zero-upload offline-first niche.
-5. **Working name note** — `WeightGuard` trademark clearance (IP India Classes `9, 35, 42`) has not been filed.
+</details>
 
----
+## Limitations
 
-## License & Author
+- Column names were taken from public documentation. Real exports may differ, and then you map the columns by hand.
+- Divisors and dispute windows depend on the contract. Some defaults come from secondary sources and are marked that way in the rules file.
+- Evidence photos are matched by file name only. A person has to look at the photo.
+- It never logs in to a courier panel or submits a dispute. It prepares the file and the text.
+- The courier makes the final decision, so no refund is guaranteed.
+- Tested in Chromium. Firefox, Safari and phones are untested.
 
-Released under the [MIT License](LICENSE) · Built by **Vedprakash Meena** (B.Tech IT, IIIT Sonepat, India) · AI-assisted engineering & research project.  
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) before opening issues or PRs.
+The full list is in [known limitations](docs/reports/KNOWN_LIMITATIONS.md).
+
+## Documents
+
+| Document | What is in it |
+| :-- | :-- |
+| [Architecture](docs/ARCHITECTURE.md) | Modules and how the money totals avoid double counting |
+| [Getting started guide](docs/ONBOARDING_GUIDE.md) | Which files to export and how to run the first audit |
+| [Courier rules](docs/research/VERIFIED_COURIER_RULES.md) | Published rules, with sources |
+| [Privacy check](docs/reports/PRIVACY_VERIFICATION.md) | How the no-upload claim was checked |
+| [Self-review](docs/reports/RED_TEAM_JURY_FAILURE_AUDIT.md) | Defects found by attacking the project, and their fixes |
+| [All documents](docs/README.md) | Index of the `docs` folder |
+
+## License
+
+[MIT](LICENSE). Built with AI assistance. To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md). For security issues, read [SECURITY.md](SECURITY.md).
+
+<div align="center">
+
+<a href="https://github.com/vedumeena01"><img src=".github/assets/footer.svg" width="100%" alt="More projects by Vedprakash Meena"></a>
+
+Built by [Vedprakash Meena](https://github.com/vedumeena01) &nbsp;·&nbsp; [Portfolio](https://vedumeena01.github.io) &nbsp;·&nbsp; [LinkedIn](https://linkedin.com/in/vedprakash-meena-58a427309)
+
+</div>

@@ -1,6 +1,6 @@
 # WeightGuard — Feature Comparison (Conceptual Overview)
 
-> Note: Exact third-party competitor pricing, features, and status are tracked strictly in `research/COMPETITOR_MATRIX.csv` with source URLs and verification dates. This table contrasts **product approach** categories honestly.
+> Note: This table contrasts **product approach** categories honestly.
 
 | Capability | Manual Spreadsheets + Panel | Aggregator Native Panel Only | Typical Cloud Audit SaaS | WeightGuard (Local v1) |
 | --- | --- | --- | --- | --- |
